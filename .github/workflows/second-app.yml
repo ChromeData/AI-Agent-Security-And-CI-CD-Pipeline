@@ -1,4 +1,4 @@
-# The second app joins with this one short file. In its own repo, "uses" names this repo and a full commit.
+# The second app joins with this one short file. Its first release is clinic-hours 1.0.0. In its own repo, "uses" names this repo and a full commit.
 name: second-app
 on:
   pull_request:
