@@ -11,6 +11,8 @@ spec:
   syncPolicy:
     automated: {prune: true, selfHeal: true}
     syncOptions: [RespectIgnoreDifferences=true]
+    # A new commit goes in right away, even while an older, broken one is still being retried.
+    retry: {limit: 5, refresh: true}
   # Rollouts moves these weights during a release. Without this, Argo CD would keep putting them back.
   ignoreDifferences:
     - {group: traefik.io, kind: TraefikService, jqPathExpressions: [".spec.weighted.services[].weight"]}
@@ -28,6 +30,8 @@ spec:
   syncPolicy:
     automated: {prune: true, selfHeal: true}
     syncOptions: [RespectIgnoreDifferences=true]
+    # A new commit goes in right away, even while an older, broken one is still being retried.
+    retry: {limit: 5, refresh: true}
   # Rollouts moves these weights during a release. Without this, Argo CD would keep putting them back.
   ignoreDifferences:
     - {group: traefik.io, kind: TraefikService, jqPathExpressions: [".spec.weighted.services[].weight"]}

@@ -162,6 +162,11 @@ def test_argo_can_only_touch_the_two_namespaces(env):
     assert all(a["spec"]["syncPolicy"]["automated"]["selfHeal"] for a in apps)
 
 
+def test_a_fix_never_waits_behind_a_broken_release():
+    apps = [d for d in load("deploy/k8s/argocd/apps.yaml") if d["kind"] == "Application"]
+    assert len(apps) == 2 and all(a["spec"]["syncPolicy"]["retry"]["refresh"] is True for a in apps)
+
+
 def test_namespaces_enforce_pod_rules_and_the_image_check():
     for ns in load("deploy/k8s/cluster/namespaces.yaml"):
         labels = ns["metadata"]["labels"]
