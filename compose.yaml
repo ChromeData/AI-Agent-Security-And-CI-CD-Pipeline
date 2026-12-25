@@ -57,7 +57,7 @@ services:
     command: [executor]
     environment:
       READ_KEY: "${READ_KEY}"
-      WRITE_KEY: "${WRITE_KEY}"
+      WRITE_KEY: "${EXECUTOR_WRITE_KEY:-${WRITE_KEY}}"
       GATE_KEY: "${GATE_KEY}"
       DIRECTORY_URL: http://wire:8202
     # Small on purpose, so a full disk is a real full disk. The host's disk is never touched.

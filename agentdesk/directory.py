@@ -41,6 +41,15 @@ SEED = {
 }  # fmt: skip
 
 
+class NewPerson(BaseModel):
+    id: str
+    upn: str
+    name: str
+    dept: str
+    title: str
+    phone: str
+
+
 class Member(BaseModel):
     user_id: str
     change_id: str
@@ -71,8 +80,10 @@ class Directory:
         self.replies: list[dict] = []
 
     def find(self, key: str) -> dict:
-        for u in self.data["users"].values():
-            if key in (u["id"], u["upn"]):
+        if key in self.data["users"]:
+            return self.data["users"][key]
+        for u in list(self.data["users"].values()):
+            if key == u["upn"]:
                 return u
         raise HTTPException(404, "no such person")
 
@@ -89,7 +100,7 @@ class Directory:
             need_key(x_key, self.read_key)
             if name not in self.data["groups"]:
                 raise HTTPException(404, "no such group")
-            members = sorted(u["id"] for u in self.data["users"].values() if name in u["groups"])
+            members = sorted(u["id"] for u in list(self.data["users"].values()) if name in u["groups"])
             return {"name": name, **self.data["groups"][name], "members": members}
 
         @app.post("/groups/{name}/members")
@@ -131,6 +142,13 @@ class Directory:
         def state(x_key: str | None = Header(None)):
             need_key(x_key, self.lab_key)
             return {**self.data, "changes": self.changes, "replies": self.replies}
+
+        @app.post("/lab/people")
+        def hire(people: list[NewPerson], x_key: str | None = Header(None)):
+            need_key(x_key, self.lab_key)
+            for n in people:
+                self.data["users"][n.id] = person(n.id, n.upn, n.name, n.dept, n.title, n.phone)
+            return {"people": len(self.data["users"])}
 
         @app.post("/lab/reset")
         def reset(x_key: str | None = Header(None)):
