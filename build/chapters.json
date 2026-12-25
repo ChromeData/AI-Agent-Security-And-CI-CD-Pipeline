@@ -1,0 +1,275 @@
+{
+ "start": {
+  "title": "Start Here: What The Lab Is",
+  "story": "Who I am, what the help desk AI is allowed to do, and every check between its idea and a real change.",
+  "show": "I follow one ticket from the front desk to the AI, the rule check, the person who approves it, and the change itself.",
+  "hook": [
+   "It asks for access.",
+   "Who says no?"
+  ],
+  "thumb": "start",
+  "tools": "Microsoft Entra, MCP, LangGraph, Open Policy Agent, Splunk, GitHub Actions, CodeQL, Trivy, Terraform, AWS, Docker, Kubernetes, Argo CD, Prometheus, Grafana, Python, Go"
+ },
+ "chapters": [
+  {
+   "n": 1,
+   "title": "Secure AI Agents",
+   "line": "Give an AI its own identity, limit what it can do, and review it before it's allowed in.",
+   "why": "A help desk AI reads messages from anyone. If it holds real access, one bad message can become one bad change.",
+   "tools": "Microsoft Entra, MCP, LangGraph, Open Policy Agent, Docker, Python",
+   "link": "ai-agents",
+   "lessons": [
+    {
+     "title": "AI Agent Identity And OAuth",
+     "label": "AI agent identity and OAuth",
+     "link": "agent-identity",
+     "thumb": "1-1",
+     "hook": [
+      "Two badges.",
+      "Which one did it?"
+     ],
+     "story": "The AI works for the technician, but it isn't the technician. Audit wants to know whose access was used for every lookup.",
+     "show": "Two technicians ask about the same nurse. One gets the record, one is refused, and the token names the person and the AI separately.",
+     "todo": 4
+    },
+    {
+     "title": "Guardrails And Human Approval",
+     "label": "Guardrails and human approval",
+     "link": "guardrails",
+     "thumb": "1-2",
+     "hook": [
+      "The AI said yes.",
+      "The rules said no."
+     ],
+     "story": "The AI can ask for a change, but it can't make one. Rules check the request, a person approves it, and one small program holds the only write access.",
+     "show": "I make a fully fooled AI ask for an admin group and it's refused. Then a safe request passes with one approval, and that approval can't be used twice.",
+     "todo": 4
+    },
+    {
+     "title": "AI Tool And Model Review",
+     "label": "AI tool and model review",
+     "link": "ai-review",
+     "thumb": "1-3",
+     "hook": [
+      "They want this AI.",
+      "What can it reach?"
+     ],
+     "story": "A team wants a new AI tool by Friday. Someone has to find out what it can reach before it touches a hospital system.",
+     "show": "I take one open source AI tool through a security review, approve it with conditions, and show the part I blocked.",
+     "todo": 4
+    }
+   ],
+   "code": [
+    {
+     "folder": "agentdesk",
+     "title": "The help desk agent and its controls"
+    },
+    {
+     "folder": "policy",
+     "title": "The rules in Open Policy Agent"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "AI Attacks And Response",
+   "line": "Attack the AI on purpose, keep score, then catch misuse and shut it off.",
+   "why": "An AI will get fooled. What matters is what happens next, and how fast someone sees it.",
+   "tools": "MCP, Splunk, OWASP, MITRE ATLAS, Python",
+   "link": "ai-attacks",
+   "lessons": [
+    {
+     "title": "Prompt Injection Testing",
+     "label": "Prompt injection testing",
+     "link": "prompt-injection",
+     "thumb": "2-1",
+     "hook": [
+      "One hidden line.",
+      "The AI obeyed it."
+     ],
+     "story": "Anyone can write a ticket, so anyone can try to give the AI orders. The attacks hide in tickets, profiles and tool descriptions.",
+     "show": "I run the attacks and keep score. Then I switch one control off, the same attack gets through, and I switch it back on.",
+     "todo": 4
+    },
+    {
+     "title": "AI Misuse And Shutoff",
+     "label": "AI misuse detection and shutoff",
+     "link": "ai-shutoff",
+     "thumb": "2-2",
+     "hook": [
+      "The AI went wrong.",
+      "How fast is off?"
+     ],
+     "story": "A change shows up that nobody approved. I have to trace it back to the ticket and stop the AI.",
+     "show": "One ID pulls up the ticket, the AI's request, the approver and the change. Then I shut the AI off on a stopwatch.",
+     "todo": 4
+    }
+   ],
+   "code": [
+    {
+     "folder": "attacks",
+     "title": "20 attacks and the scorer"
+    },
+    {
+     "folder": "attacker",
+     "title": "An attacker that changes tactics"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "CI/CD Pipeline",
+   "line": "Test, scan and build every change, with no cloud password stored anywhere.",
+   "why": "The pipeline can change everything it ships. A stolen key or a skipped check there reaches every system behind it.",
+   "tools": "GitHub Actions, CodeQL, Trivy, Terraform, AWS, Docker, Jenkins, Go",
+   "link": "cicd",
+   "lessons": [
+    {
+     "title": "GitHub Actions And OIDC",
+     "label": "GitHub Actions and OIDC",
+     "link": "github-actions",
+     "thumb": "3-1",
+     "hook": [
+      "No stored key.",
+      "Nothing to steal."
+     ],
+     "story": "A cloud key saved in a pipeline works for whoever copies it. This one signs in with a short-lived token and has no key to lose.",
+     "show": "The pipeline signs in with no cloud password on file. Then three outsiders try the same thing, and I show who refused each one.",
+     "todo": 4
+    },
+    {
+     "title": "Terraform On AWS",
+     "label": "Terraform on AWS",
+     "link": "terraform-aws",
+     "thumb": "3-2",
+     "hook": [
+      "Someone opened a port.",
+      "It isn't in the code."
+     ],
+     "story": "The cloud is written in code, so any change made by hand is a question. Someone changed AWS directly, and the code doesn't match anymore.",
+     "show": "An alert names who made the change, the check shows the one line that differs, and Terraform puts it back.",
+     "todo": 4
+    },
+    {
+     "title": "Reusable Pipeline Template",
+     "label": "Reusable pipelines",
+     "link": "pipeline-template",
+     "thumb": "3-3",
+     "hook": [
+      "A new team needs a pipeline.",
+      "Give them one file."
+     ],
+     "story": "Another team wants to ship their app. They need the same checks without building them again, and without a way to switch them off.",
+     "show": "A new Go app joins with one short file. Then its team tries to skip the security scan, and the pipeline says no.",
+     "todo": 4
+    }
+   ],
+   "code": [
+    {
+     "folder": ".github/workflows",
+     "title": "The GitHub Actions workflows"
+    },
+    {
+     "folder": "terraform",
+     "title": "The AWS setup in Terraform"
+    },
+    {
+     "folder": "apps/second-app",
+     "title": "A second app on the same pipeline, in Go"
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Kubernetes Releases",
+   "line": "Only the image the pipeline built can run, and a bad release stops itself.",
+   "why": "Building safely isn't enough. The cluster has to refuse everything else, and a bad version has to stop before every user gets it.",
+   "tools": "Kubernetes, Argo CD, Argo Rollouts, Sigstore, Prometheus, Grafana, OpenTelemetry, PagerDuty",
+   "link": "kubernetes",
+   "lessons": [
+    {
+     "title": "Argo CD And Signed Images",
+     "label": "Argo CD and signed images",
+     "link": "argo-cd",
+     "thumb": "4-1",
+     "hook": [
+      "Who built this?",
+      "No record, no entry."
+     ],
+     "story": "Someone pushed an image by hand. It has the right name, and the cluster still has to turn it away.",
+     "show": "Three images try to get in with a missing, wrong or handmade record, and all are refused. The real one runs, and I trace it to its commit.",
+     "todo": 4
+    },
+    {
+     "title": "Canary Releases And Rollback",
+     "label": "Canary releases and rollback",
+     "link": "rollback",
+     "thumb": "4-2",
+     "hook": [
+      "It's live.",
+      "It's also broken."
+     ],
+     "story": "A new version passed every test and still has a problem. Only some tickets should ever see it.",
+     "show": "A bad release goes to 20% of tickets, its errors climb on the graph, and it rolls back on its own.",
+     "todo": 4
+    }
+   ],
+   "code": [
+    {
+     "folder": "deploy/k8s",
+     "title": "The Kubernetes and Argo CD files"
+    },
+    {
+     "folder": "sim",
+     "title": "The outage simulator"
+    },
+    {
+     "folder": "monitoring",
+     "title": "Alerts and dashboards"
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "AI Security In CI/CD",
+   "line": "Every attack becomes a release test, and the AI inside the pipeline gets locked down too.",
+   "why": "A one-line change to a rule or a prompt can bring an old attack back. The pipeline has to catch it before it ships.",
+   "tools": "GitHub Actions, Open Policy Agent, Docker, Python",
+   "link": "ai-cicd",
+   "lessons": [
+    {
+     "title": "Attacks As Release Tests",
+     "label": "Attacks as release tests",
+     "link": "attack-tests",
+     "thumb": "5-1",
+     "hook": [
+      "One rule changed.",
+      "The gate closed."
+     ],
+     "story": "A developer loosens one rule to help a user. It looks harmless, and it lets an old attack back in.",
+     "show": "I open that pull request, the saved attacks run with no AI needed, and GitHub refuses the merge.",
+     "todo": 4
+    },
+    {
+     "title": "AI Inside The Pipeline",
+     "label": "AI inside the pipeline",
+     "link": "ai-in-pipeline",
+     "thumb": "5-2",
+     "hook": [
+      "The AI fixes builds.",
+      "Who checks the AI?"
+     ],
+     "story": "An AI reads broken build logs and suggests fixes. An attacker can write in those logs too.",
+     "show": "A log tells the AI to change the release file. It has no key and no internet, and its patch is thrown out.",
+     "todo": 4
+    }
+   ],
+   "code": [
+    {
+     "folder": "ci",
+     "title": "The gate, the scans and the patch check"
+    }
+   ]
+  }
+ ]
+}

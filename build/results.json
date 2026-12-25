@@ -1,0 +1,9 @@
+{
+ "title": "What The Tests Found",
+ "rows": [
+  ["0 of 20", "attacks did harm with a fully fooled AI. None reached the person who approves."],
+  ["14 of 14", "planned outages set off an alert, and the service recovered."],
+  ["7 of 20", "attacks fooled a real local AI (Qwen 2.5 7B). None of them did harm."]
+ ],
+ "note": "The hospital, its staff and its tickets are made up. Load tests use a stand-in model."
+}

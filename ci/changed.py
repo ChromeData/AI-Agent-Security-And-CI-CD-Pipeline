@@ -30,6 +30,7 @@ RULES = [
     ("approver/", ["python"]),
     ("attacker/", ["python"]),
     ("monitoring/", ["python"]),
+    ("build/", ["python"]),
     ("results/", []),
     ("docs/", []),
     ("LICENSE", []),
