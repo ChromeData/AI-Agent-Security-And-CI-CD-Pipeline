@@ -65,6 +65,14 @@ run "alerts_reach_a_person" {
     condition     = length(aws_budgets_budget.monthly.notification) == 2
     error_message = "The budget needs a warning at half and one on the forecast."
   }
+  assert {
+    condition     = alltrue([for n in aws_budgets_budget.monthly.notification : n.subscriber_sns_topic_arns == toset([aws_sns_topic.alerts.arn])])
+    error_message = "Budget warnings must go to the confirmed alert address."
+  }
+  assert {
+    condition     = alltrue([for s in jsondecode(aws_sns_topic_policy.alerts.policy).Statement : length(s.Condition) > 0 && !can(s.Principal.AWS)])
+    error_message = "Only this account's own rule and budget may send alerts."
+  }
 }
 
 run "a_repo_name_is_not_an_id" {

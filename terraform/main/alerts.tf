@@ -9,13 +9,14 @@ resource "aws_budgets_budget" "monthly" {
   dynamic "notification" {
     for_each = { ACTUAL = 50, FORECASTED = 100 }
     content {
-      comparison_operator        = "GREATER_THAN"
-      threshold                  = notification.value
-      threshold_type             = "PERCENTAGE"
-      notification_type          = notification.key
-      subscriber_email_addresses = [var.alert_email]
+      comparison_operator       = "GREATER_THAN"
+      threshold                 = notification.value
+      threshold_type            = "PERCENTAGE"
+      notification_type         = notification.key
+      subscriber_sns_topic_arns = [aws_sns_topic.alerts.arn] # one confirmed address gets every alert
     }
   }
+  depends_on = [aws_sns_topic_policy.alerts]
 }
 
 # EventBridge only hears about these calls while a trail is logging. One trail is free, its storage costs cents.
@@ -110,13 +111,25 @@ resource "aws_sns_topic_policy" "alerts" {
   arn = aws_sns_topic.alerts.arn
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "events.amazonaws.com" }
-      Action    = "sns:Publish"
-      Resource  = aws_sns_topic.alerts.arn
-      Condition = { ArnEquals = { "aws:SourceArn" = aws_cloudwatch_event_rule.hand_change.arn } }
-    }]
+    Statement = [
+      {
+        Effect    = "Allow"
+        Principal = { Service = "events.amazonaws.com" }
+        Action    = "sns:Publish"
+        Resource  = aws_sns_topic.alerts.arn
+        Condition = { ArnEquals = { "aws:SourceArn" = aws_cloudwatch_event_rule.hand_change.arn } }
+      },
+      {
+        Effect    = "Allow"
+        Principal = { Service = "budgets.amazonaws.com" }
+        Action    = "sns:Publish"
+        Resource  = aws_sns_topic.alerts.arn
+        Condition = {
+          StringEquals = { "aws:SourceAccount" = var.account_id }
+          ArnLike      = { "aws:SourceArn" = "arn:aws:budgets::${var.account_id}:*" }
+        }
+      },
+    ]
   })
 }
 
