@@ -84,7 +84,7 @@ let cur;
 const words=v=>{const c=C.find(c=>c.n===v.ch)||{},next=P[P.indexOf(v)+1];
 $('title').textContent=v.title;$('text').textContent=v.story||v.text;$('show').textContent=v.show||'';
 $('four').innerHTML=(v.four||[]).map((x,i)=>`<dt>${['What They Asked','What I Found','What I Did','How I Know It Worked'][i]}</dt><dd>${esc(x)}</dd>`).join('');
-$('links').innerHTML=(c.code||[]).map(k=>`<a href="${esc(k.url)}">${esc(k.title)}</a>`).join('')+(v.total?`<a href="tickets/#${v.link}">${v.total>1?`All ${v.total} Tickets`:'See The Ticket'}</a>`:'')+(v.link?`<button data-link="${v.link}">Copy Link</button>`:'')+(next?`<button data-id="${next.id}">Next: ${esc(next.title)}</button>`:'');
+$('links').innerHTML=(c.code||[]).map(k=>`<a href="${esc(k.url)}">${esc(k.title)}</a>`).join('')+(v.done?`<a href="tickets/#${v.link}">${v.done} Completed Ticket${v.done>1?'s':''}</a>`:'')+(v.link?`<button data-link="${v.link}">Copy Link</button>`:'')+(next?`<button data-id="${next.id}">Next: ${esc(next.title)}</button>`:'');
 // the chapter's own words show once, on its first topic
 $('about').innerHTML=!v.ch?`<p></p><p>Works with ${esc(v.tools)}</p>`:P.find(x=>x.ch===c.n)===v?`<p>${esc(c.why)}</p><p>Works with ${esc(c.tools)}</p>`:'';};
 const show=(id,play)=>{const v=P.find(x=>x.id===id)||P[0];cur=v.id;words(v);
