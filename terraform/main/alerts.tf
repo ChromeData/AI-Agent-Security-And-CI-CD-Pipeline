@@ -113,6 +113,7 @@ resource "aws_sns_topic_policy" "alerts" {
     Version = "2012-10-17"
     Statement = [
       {
+        Sid       = "HandChanges"
         Effect    = "Allow"
         Principal = { Service = "events.amazonaws.com" }
         Action    = "sns:Publish"
@@ -120,6 +121,7 @@ resource "aws_sns_topic_policy" "alerts" {
         Condition = { ArnEquals = { "aws:SourceArn" = aws_cloudwatch_event_rule.hand_change.arn } }
       },
       {
+        Sid       = "Budget"
         Effect    = "Allow"
         Principal = { Service = "budgets.amazonaws.com" }
         Action    = "sns:Publish"

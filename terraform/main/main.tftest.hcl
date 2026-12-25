@@ -73,6 +73,10 @@ run "alerts_reach_a_person" {
     condition     = alltrue([for s in jsondecode(aws_sns_topic_policy.alerts.policy).Statement : length(s.Condition) > 0 && !can(s.Principal.AWS)])
     error_message = "Only this account's own rule and budget may send alerts."
   }
+  assert {
+    condition     = length(distinct([for s in jsondecode(aws_sns_topic_policy.alerts.policy).Statement : s.Sid])) == 2
+    error_message = "AWS refuses an alert policy unless every entry has its own name."
+  }
 }
 
 run "a_repo_name_is_not_an_id" {
