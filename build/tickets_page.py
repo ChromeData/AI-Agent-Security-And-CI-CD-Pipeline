@@ -19,7 +19,7 @@ def table_row(x: dict, c: dict, lesson: dict, video: dict | None) -> str:
     if video:
         watch = (
             f'<button class="play" aria-expanded="false" aria-label="Play the video: {title}" data-clip="{video["clip"]}">'
-            f'<img src="{video["picture"]}" alt="" width="72" height="48" loading="lazy"><i></i></button>'
+            f'<img src="{video["picture"]}" alt="" width="54" height="36" loading="lazy"><i></i></button>'
             f"<small>{video['length']}</small>"
         )
     star = '<span class="star" role="img" aria-label="Main ticket">\u2605</span>' if x["star"] else ""
@@ -109,17 +109,17 @@ CSS = """main{display:block}header nav{align-self:end}[hidden]{display:none!impo
 #count{margin-inline-start:auto;color:var(--soft);font-variant-numeric:tabular-nums}
 table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.3;border:1px solid var(--line)}
 th,td{text-align:start;padding:5px 10px;border:solid var(--line);border-width:0 0 1px 1px}th{position:sticky;top:0;z-index:1;background:color-mix(in srgb,var(--ink) 7%,var(--bg));font-size:13px;font-weight:700}
-.vid{width:146px}td.vid{white-space:nowrap}.top{width:29%}td.name{position:relative;padding-inline-start:32px}th.name{padding-inline-start:32px}.name b{font-weight:600}.star{position:absolute;inset-inline-start:11px;color:light-dark(#11713f,#8ff0bd)}
+.vid{width:128px}td.vid{white-space:nowrap}.top{width:29%}td.name{position:relative;padding-inline-start:32px}th.name{padding-inline-start:32px}.name b{font-weight:600}.star{position:absolute;inset-inline-start:11px;color:light-dark(#11713f,#8ff0bd)}
 .group th{position:static;padding:16px 10px 7px;font-size:16px;background:none}.group span{margin-inline-start:9px;color:var(--soft);font-weight:400;font-size:14px;font-variant-numeric:tabular-nums}
-tr[data-video]{cursor:pointer}tbody tr[data-topic]:hover,tr.on{background:color-mix(in srgb,var(--ink) 6%,transparent)}
-.play{position:relative;display:inline-block;vertical-align:middle;padding:0;border:0;border-radius:4px;overflow:hidden;background:#0b0b0b;cursor:pointer;width:72px;height:48px}.play img{display:block;width:100%;height:100%;object-fit:cover}
-.play i{position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;background:#000b}.play i::after{content:"";position:absolute;inset:6px 0 0 8px;width:0;height:0;border:solid transparent;border-width:5px 0 5px 8px;border-left-color:#fff}
-.play[aria-expanded=true] i::after{inset:7px;width:8px;height:8px;border:0;background:#fff}.vid small{margin-inline-start:9px;font-size:13px;font-variant-numeric:tabular-nums}
+tr[data-topic]{height:46px}tr[data-topic] td{padding-block:4px}tr[data-video]{cursor:pointer}tbody tr[data-topic]:hover,tr.on{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.play{position:relative;display:inline-block;vertical-align:middle;padding:0;border:0;border-radius:4px;overflow:hidden;background:#0b0b0b;cursor:pointer;width:54px;height:36px}.play img{display:block;width:100%;height:100%;object-fit:cover}
+.play i{position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;background:#000b}.play i::after{content:"";position:absolute;inset:5px 0 0 7px;width:0;height:0;border:solid transparent;border-width:5px 0 5px 8px;border-left-color:#fff}
+.play[aria-expanded=true] i::after{inset:6px;width:8px;height:8px;border:0;background:#fff}.vid small{margin-inline-start:9px;font-size:13px;font-variant-numeric:tabular-nums}
 .none td{padding:44px 16px;text-align:center;font-size:16px;color:var(--soft)}.open td{padding:12px}.open .stage{max-width:900px;margin:auto}
 footer{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
 @media(max-width:760px){.filters input[type=search]{max-width:none;flex-basis:100%}.filters select{flex:1 1 45%;max-width:none}.filters>*{height:44px!important}#count{height:auto!important}
-thead{display:none}tr[data-topic]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}tr[data-topic] td{border:0;padding-block:0;width:auto}
-.group,.group th,.open,.open td,.none,.none td{display:block}tr[data-topic] .vid{grid-area:1/2/3/3;align-self:center;text-align:center;padding:0}tr[data-topic] .vid small{display:block;margin:2px 0 0}.name{grid-area:1/1}tr[data-topic] .top{grid-area:2/1;padding-inline-start:32px}.top a{color:var(--soft)}.open td{padding:8px}}
+thead{display:none}tr[data-topic]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;align-content:center;height:80px;padding:0 10px 0 0;border-bottom:1px solid var(--line)}tr[data-topic] td{border:0;padding-block:0;width:auto}
+.group,.group th,.open,.open td,.none,.none td{display:block}tr[data-topic] .vid{grid-area:1/2/3/3;align-self:center;text-align:center;padding:0}tr[data-topic] .vid small{display:block;margin:2px 0 0}.name{grid-area:1/1}tr[data-topic] .top{grid-area:2/1;padding-inline-start:32px}.top a{color:var(--soft)}.name b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.open td{padding:8px}}
 """
 JS = """<script>
 const $=i=>document.getElementById(i),rows=[...document.querySelectorAll('tr[data-topic]')],groups=document.querySelectorAll('.group'),none=document.querySelector('.none');
