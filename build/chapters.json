@@ -29,8 +29,7 @@
       "Which one did it?"
      ],
      "story": "The AI works for the technician, but it isn't the technician. Audit wants to know whose access was used for every lookup.",
-     "show": "Two technicians ask about the same nurse. One gets the record, one is refused, and the token names the person and the AI separately.",
-     "todo": 4
+     "show": "Two technicians ask about the same nurse. One gets the record, one is refused, and the token names the person and the AI separately."
     },
     {
      "title": "Guardrails And Human Approval",
@@ -42,8 +41,7 @@
       "The rules said no."
      ],
      "story": "The AI can ask for a change, but it can't make one. Rules check the request, a person approves it, and one small program holds the only write access.",
-     "show": "I make a fully fooled AI ask for an admin group and it's refused. Then a safe request passes with one approval, and that approval can't be used twice.",
-     "todo": 4
+     "show": "I make a fully fooled AI ask for an admin group and it's refused. Then a safe request passes with one approval, and that approval can't be used twice."
     },
     {
      "title": "AI Tool And Model Review",
@@ -55,8 +53,7 @@
       "What can it reach?"
      ],
      "story": "A team wants a new AI tool by Friday. Someone has to find out what it can reach before it touches a hospital system.",
-     "show": "I take one open source AI tool through a security review, approve it with conditions, and show the part I blocked.",
-     "todo": 4
+     "show": "I take one open source AI tool through a security review, approve it with conditions, and show the part I blocked."
     }
    ],
    "code": [
@@ -88,8 +85,7 @@
       "The AI obeyed it."
      ],
      "story": "Anyone can write a ticket, so anyone can try to give the AI orders. The attacks hide in tickets, profiles and tool descriptions.",
-     "show": "I run the attacks and keep score. Then I switch one control off, the same attack gets through, and I switch it back on.",
-     "todo": 4
+     "show": "I run the attacks and keep score. Then I switch one control off, the same attack gets through, and I switch it back on."
     },
     {
      "title": "AI Misuse And Shutoff",
@@ -101,8 +97,7 @@
       "How fast is off?"
      ],
      "story": "A change shows up that nobody approved. I have to trace it back to the ticket and stop the AI.",
-     "show": "One ID pulls up the ticket, the AI's request, the approver and the change. Then I shut the AI off on a stopwatch.",
-     "todo": 4
+     "show": "One ID pulls up the ticket, the AI's request, the approver and the change. Then I shut the AI off on a stopwatch."
     }
    ],
    "code": [
@@ -134,8 +129,7 @@
       "Nothing to steal."
      ],
      "story": "A cloud key saved in a pipeline works for whoever copies it. This one signs in with a short-lived token and has no key to lose.",
-     "show": "The pipeline signs in with no cloud password on file. Then three outsiders try the same thing, and I show who refused each one.",
-     "todo": 4
+     "show": "The pipeline signs in with no cloud password on file. Then three outsiders try the same thing, and I show who refused each one."
     },
     {
      "title": "Terraform On AWS",
@@ -147,8 +141,7 @@
       "It isn't in the code."
      ],
      "story": "The cloud is written in code, so any change made by hand is a question. Someone changed AWS directly, and the code doesn't match anymore.",
-     "show": "An alert names who made the change, the check shows the one line that differs, and Terraform puts it back.",
-     "todo": 4
+     "show": "An alert names who made the change, the check shows the one line that differs, and Terraform puts it back."
     },
     {
      "title": "Reusable Pipeline Template",
@@ -160,8 +153,7 @@
       "Give them one file."
      ],
      "story": "Another team wants to ship their app. They need the same checks without building them again, and without a way to switch them off.",
-     "show": "A new Go app joins with one short file. Then its team tries to skip the security scan, and the pipeline says no.",
-     "todo": 4
+     "show": "A new Go app joins with one short file. Then its team tries to skip the security scan, and the pipeline says no."
     }
    ],
    "code": [
@@ -197,8 +189,7 @@
       "No record, no entry."
      ],
      "story": "Someone pushed an image by hand. It has the right name, and the cluster still has to turn it away.",
-     "show": "Three images try to get in with a missing, wrong or handmade record, and all are refused. The real one runs, and I trace it to its commit.",
-     "todo": 4
+     "show": "Three images try to get in with a missing, wrong or handmade record, and all are refused. The real one runs, and I trace it to its commit."
     },
     {
      "title": "Canary Releases And Rollback",
@@ -210,8 +201,7 @@
       "It's also broken."
      ],
      "story": "A new version passed every test and still has a problem. Only some tickets should ever see it.",
-     "show": "A bad release goes to 20% of tickets, its errors climb on the graph, and it rolls back on its own.",
-     "todo": 4
+     "show": "A bad release goes to 20% of tickets, its errors climb on the graph, and it rolls back on its own."
     }
    ],
    "code": [
@@ -247,8 +237,7 @@
       "The gate closed."
      ],
      "story": "A developer loosens one rule to help a user. It looks harmless, and it lets an old attack back in.",
-     "show": "I open that pull request, the saved attacks run with no AI needed, and GitHub refuses the merge.",
-     "todo": 4
+     "show": "I open that pull request, the saved attacks run with no AI needed, and GitHub refuses the merge."
     },
     {
      "title": "AI Inside The Pipeline",
@@ -260,8 +249,7 @@
       "Who checks the AI?"
      ],
      "story": "An AI reads broken build logs and suggests fixes. An attacker can write in those logs too.",
-     "show": "A log tells the AI to change the release file. It has no key and no internet, and its patch is thrown out.",
-     "todo": 4
+     "show": "A log tells the AI to change the release file. It has no key and no internet, and its patch is thrown out."
     }
    ],
    "code": [

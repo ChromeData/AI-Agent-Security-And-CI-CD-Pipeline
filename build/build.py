@@ -3,7 +3,8 @@
 The words come from build/chapters.json and the test numbers from build/results.json.
 Every topic has a "link": docs/watch/<link>/ opens the site on it, with its own title and picture.
 To add a video to a topic, give it "clip" (a file name in docs/videos/, no extension), "length" ("6:10")
-and four lines: "asked", "found", "did", "proof". "todo" is the number of tickets still to do.
+and four lines: "asked", "found", "did", "proof".
+build/tickets.json holds every ticket. The All Tickets page and the "to do" counts both come from it.
 """
 
 import html
@@ -24,6 +25,15 @@ BUTTONS = {
     "terraform-aws": "Terraform",
     "argo-cd": "Argo CD",
 }
+
+
+# Only for the All Tickets page. Everything else comes from the template.
+TICKETS_CSS = """main{display:block}header nav{align-self:end}section{border-top:1px solid var(--line);padding:18px 0 10px}section h2{margin:0 0 4px}section>p{margin:0 0 14px;color:var(--soft)}
+.topics{columns:2;column-gap:44px}.topic{break-inside:avoid;padding:6px 10px 12px;margin-inline:-10px;border-radius:8px;scroll-margin-top:16px}.topic:target{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.topic h3{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin:0;font-size:16px;font-weight:700;color:var(--ink)}.topic h3 a{padding:8px 0}.topic small{flex:none;font-size:14px;font-weight:500;color:var(--soft)}
+.topic ul{list-style:none;margin:0;padding:0}.topic li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:4px;padding:4px 0;line-height:1.35}.star{color:light-dark(#11713f,#8ff0bd)}
+footer{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}@media(max-width:760px){.topics{columns:1}}
+"""
 
 
 def read(name: str):
@@ -60,19 +70,80 @@ def check(d: dict):
             assert (ROOT / k["folder"]).is_dir(), k["folder"]
 
 
-def rows(d: dict) -> list[dict]:
+def by_topic(d: dict, tickets: list[dict]) -> dict[str, list[dict]]:
+    out = {f"{c['n']}-{i}": [] for c in d["chapters"] for i in range(1, len(c["lessons"]) + 1)}
+    for t in tickets:
+        out[t["topic"]].append(t)
+    assert all(out.values()), "a topic has no tickets"
+    return out
+
+
+def rows(d: dict, tickets: dict[str, list[dict]]) -> list[dict]:
     out = [{**d["start"], "id": "start", "ch": 0}]
     for c in d["chapters"]:
         for i, t in enumerate(c["lessons"], 1):
             r = {**t, "id": f"{c['n']}-{i}", "ch": c["n"]}
+            r["total"] = len(tickets[r["id"]])
+            r["todo"] = sum(not x["done"] for x in tickets[r["id"]])
             if t.get("clip"):
                 r["four"] = [t[k] for k in ("asked", "found", "did", "proof")]
             out.append(r)
     return out
 
 
+def tickets_page(page: str, d: dict, tickets: dict[str, list[dict]]):
+    """Every ticket by name, under its topic. Starred ones are on video and come first."""
+    body = ""
+    for c in d["chapters"]:
+        body += (
+            f'<section><h2>{html.escape(c["title"])}</h2><p>{html.escape(c["line"])}</p><div class="topics">'
+        )
+        for i, t in enumerate(c["lessons"], 1):
+            mine = sorted(tickets[f"{c['n']}-{i}"], key=lambda x: not x["star"])
+            left = sum(not x["done"] for x in mine)
+            body += f'<div class="topic" id="{t["link"]}"><h3><a href="watch/{t["link"]}/">{html.escape(t["title"])}</a>'
+            body += f"<small>{f'{left} to do' if left else 'Done'}</small></h3><ul>"
+            for x in mine:
+                star = (
+                    '<span class="star" role="img" aria-label="On video">★</span>'
+                    if x["star"]
+                    else "<span></span>"
+                )
+                done = "<small>Done</small>" if x["done"] else ""
+                body += f"<li>{star}<span>{html.escape(x['title'])}</span>{done}</li>"
+            body += "</ul></div>"
+        body += "</div></section>"
+    everything = [x for mine in tickets.values() for x in mine]
+    text = f"{len(everything)} tickets, sorted by chapter and topic."
+    if any(x["star"] for x in everything):
+        text += " A star marks the ones on video."
+    head, rest = page.split("<main>", 1)
+    foot = re.search(r"<footer>.*?</footer>", rest, re.DOTALL)[0]
+    code = re.search(r'<nav>.*?(<a href="https://github.com/.*?</a>)</nav>', head, re.DOTALL)[1]
+    header = f'<header><div><h1>All Tickets</h1><p>{text}</p></div><nav><a href="./">Back To The Lab</a>{code}</nav></header>'
+    head = re.sub(r"<header>.*?</header>", lambda m: header, head, flags=re.DOTALL)
+    head = re.sub(
+        r'(<meta (?:name|property)="(?:og:)?description" content=")[^"]*', lambda m: m[1] + text, head
+    )
+    head = swap(
+        head,
+        [
+            ('<meta charset="utf-8">', '<meta charset="utf-8"><base href="../">'),
+            (
+                f"<title>{NAME}</title>",
+                "<title>All Tickets | Michael Williams, AI Security And CI/CD Lab</title>",
+            ),
+            (f'og:title" content="{NAME}"', 'og:title" content="All Tickets"'),
+            (f'og:url" content="{SITE}"', f'og:url" content="{SITE}tickets/"'),
+            ("</style>", TICKETS_CSS + "</style>"),
+        ],
+    )
+    write(DOCS / "tickets" / "index.html", f"{head}<main>{body}</main>{foot}</div></body></html>\n")
+
+
 def main():
     d, res = read("chapters.json"), read("results.json")
+    tickets = by_topic(d, read("tickets.json"))
     check(d)
     found = "".join(f"<div><dt>{html.escape(a)}</dt><dd>{html.escape(b)}</dd></div>" for a, b in res["rows"])
     chapters = [
@@ -83,7 +154,7 @@ def main():
     page = swap(
         (ROOT / "build" / "template.html").read_text(encoding="utf-8"),
         [
-            ("/*DATA*/[]", js(rows(d))),
+            ("/*DATA*/[]", js(rows(d, tickets))),
             ("/*CHAPTERS*/[]", js(chapters)),
             ("<!--FOUND-->", found),
             ("<!--FOUNDTITLE-->", html.escape(res["title"])),
@@ -92,6 +163,7 @@ def main():
     )
     write(DOCS / "index.html", page)
     write(DOCS / ".nojekyll", "")
+    tickets_page(page, d, tickets)
 
     # One address per topic and per chapter, to send with a resume. Same page, opened on that spot.
     shutil.rmtree(DOCS / "watch", ignore_errors=True)
@@ -157,6 +229,8 @@ Each video takes one ticket: what broke, how I fixed it, and the proof it worked
 ## What You'll See
 
 {seen}
+
+Every ticket is listed on the [All Tickets page]({SITE}tickets/).
 
 ## The Code
 
