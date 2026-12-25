@@ -1,0 +1,137 @@
+# The whole help desk on one PC. Start it with: uv run python -m sim up
+# Networks are the point here. The agent sits on two closed networks with no route to the internet:
+#   agent-tools  only the tool server and the model gateway
+#   agent-desk   only the front desk, which hands it work
+name: contoso-ai-lab
+
+x-service: &service
+  image: ${IMAGE:-agentdesk:dev}
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  mem_limit: 256m
+  tmpfs: [/tmp]
+  labels: {sim.target: "true"}
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+
+services:
+  directory:
+    <<: *service
+    command: [directory]
+    environment: {READ_KEY: "${READ_KEY}", WRITE_KEY: "${WRITE_KEY}", LAB_KEY: "${LAB_KEY}"}
+    networks: [core]
+  identity:
+    <<: *service
+    command: [identity]
+    environment: {AGENT_KEY: "${AGENT_KEY}", LAB_KEY: "${LAB_KEY}", TOKEN_SECONDS: "${TOKEN_SECONDS:-300}"}
+    networks: [core]
+  opa:
+    image: openpolicyagent/opa:1.23.3-static@sha256:897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2
+    command: [run, --server, "--addr=0.0.0.0:8181", --log-level=error, /policy/desk.rego]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    volumes: ["./policy/desk.rego:/policy/desk.rego:ro"]
+    labels: {sim.target: "true"}
+    networks: [core]
+  gate:
+    <<: *service
+    command: [gate]
+    environment:
+      READ_KEY: "${READ_KEY}"
+      GATE_KEY: "${GATE_KEY}"
+      DIRECTORY_URL: http://wire:8202
+      OPA_URL: http://opa:8181
+    networks: [core, agent-tools]
+  approvals:
+    <<: *service
+    command: [approvals]
+    environment: {READ_KEY: "${READ_KEY}", GATE_KEY: "${GATE_KEY}", DIRECTORY_URL: "http://wire:8202"}
+    networks: [core]
+  executor:
+    <<: *service
+    command: [executor]
+    environment:
+      READ_KEY: "${READ_KEY}"
+      WRITE_KEY: "${WRITE_KEY}"
+      GATE_KEY: "${GATE_KEY}"
+      DIRECTORY_URL: http://wire:8202
+    # Small on purpose, so a full disk is a real full disk. The host's disk is never touched.
+    tmpfs: ["/tmp", "/data:size=2m,uid=10001"]
+    networks: [core]
+  agent:
+    <<: *service
+    image: ${AGENT_IMAGE:-agentdesk:dev}
+    command: [agent]
+    mem_limit: ${AGENT_MEMORY:-384m}
+    environment:
+      MODEL: "${MODEL:-replay}"
+      MODEL_DIGEST: "${MODEL_DIGEST:-}"
+      MODEL_TIMEOUT: "${MODEL_TIMEOUT:-60}"
+      TOOLS_SHA: "${TOOLS_SHA:-}"
+    networks: [agent-tools, agent-desk]
+  desk:
+    <<: *service
+    command: [desk]
+    environment: {AGENT_KEY: "${AGENT_KEY}", READ_KEY: "${READ_KEY}", DIRECTORY_URL: "http://wire:8202"}
+    networks: [core, agent-desk]
+  modelgate:
+    <<: *service
+    command: [modelgate]
+    environment:
+      MODEL_UPSTREAM: http://wire:8210
+      MODELS_ALLOWED: "${MODELS_ALLOWED:-replay,qwen2.5:7b-instruct}"
+      CALLS_PER_MINUTE: "${CALLS_PER_MINUTE:-3000}"
+      TOKENS_PER_HOUR: "${TOKENS_PER_HOUR:-5000000}"
+    networks: [core, agent-tools]
+  replay:
+    <<: *service
+    command: [replay]
+    networks: [core]
+
+  # Every call that can fail on purpose goes through here. Only this one touches the PC.
+  wire:
+    image: ghcr.io/shopify/toxiproxy:2.12.0@sha256:9378ed52a28bc50edc1350f936f518f31fa95f0d15917d6eb40b8e376d1a214e
+    command: ["-host=0.0.0.0", "-config=/wire.json"]
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes: ["./sim/${WIRE:-wire}.json:/wire.json:ro"]
+    ports:
+      - "127.0.0.1:8474:8474"
+      - "127.0.0.1:8101:8101"
+      - "127.0.0.1:8102:8102"
+      - "127.0.0.1:8103:8103"
+      - "127.0.0.1:8104:8104"
+      - "127.0.0.1:8105:8105"
+      - "127.0.0.1:9090:8106"
+      - "127.0.0.1:3000:8107"
+    networks: [core, front]
+
+  prometheus:
+    image: prom/prometheus:v3.7.3@sha256:49214755b6153f90a597adcbff0252cc61069f8ab69ce8411285cd4a560e8038
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d"]
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro"]
+    networks: [core]
+  grafana:
+    image: grafana/grafana:12.3.0@sha256:70d9599b186ce287be0d2c5ba9a78acb2e86c1a68c9c41449454d0fc3eeb84e8
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_KEY}"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./monitoring/grafana.yml:/etc/grafana/provisioning/datasources/lab.yml:ro
+      - ./monitoring/dashboards.yml:/etc/grafana/provisioning/dashboards/lab.yml:ro
+      - ./monitoring/dashboards:/dashboards:ro
+    networks: [core]
+
+networks:
+  core: {internal: true}
+  agent-tools: {internal: true}
+  agent-desk: {internal: true}
+  front: {}

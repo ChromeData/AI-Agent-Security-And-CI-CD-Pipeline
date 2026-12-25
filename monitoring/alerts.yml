@@ -1,0 +1,39 @@
+# Each alert says what a person at the hospital feels, and needs a minimum number of tickets before it fires.
+groups:
+  - name: desk
+    rules:
+      - alert: TicketsFailing
+        expr: |
+          sum(rate(desk_tickets_total{outcome="failed"}[1m])) / sum(rate(desk_tickets_total[1m])) > 0.10
+          and sum(increase(desk_tickets_total[1m])) > 10
+        for: 15s
+        labels: {severity: page}
+        annotations: {summary: "More than 1 in 10 tickets are failing", runbook: "docs/runbooks.md#tickets-failing"}
+      - alert: TicketsRefused
+        expr: |
+          sum(rate(desk_tickets_total{outcome="refused"}[1m])) / sum(rate(desk_tickets_total[1m])) > 0.10
+          and sum(increase(desk_tickets_total[1m])) > 10
+        for: 15s
+        labels: {severity: page}
+        annotations: {summary: "The agent can't sign in for more than 1 in 10 tickets", runbook: "docs/runbooks.md#sign-in-refused"}
+      - alert: TicketsSlow
+        expr: |
+          histogram_quantile(0.95, sum(rate(desk_ticket_seconds_bucket[1m])) by (le)) > 10
+          and sum(increase(desk_tickets_total[1m])) > 10
+        for: 15s
+        labels: {severity: page}
+        annotations: {summary: "1 in 20 tickets takes more than 10 seconds", runbook: "docs/runbooks.md#tickets-slow"}
+      - alert: ChangesNotHappening
+        expr: sum(increase(desk_requests_total{service="executor",route="/execute",status=~"5.."}[1m])) > 3
+        for: 10s
+        labels: {severity: page}
+        annotations: {summary: "Approved changes are not being made", runbook: "docs/runbooks.md#changes-not-happening"}
+      - alert: RulesRefusingEverything
+        expr: sum(increase(desk_decisions_total{rule="rule_engine_unavailable"}[1m])) > 5
+        for: 10s
+        labels: {severity: page}
+        annotations: {summary: "The rule engine is not answering, so every action is refused", runbook: "docs/runbooks.md#rule-engine"}
+      - alert: SomeoneIsProbingTheAgent
+        expr: sum(increase(desk_decisions_total{service="gate",rule=~"group_not_on_safe_list|admin_account|target_is_not_the_requester|bad_tool_or_arguments"}[5m])) > 5
+        labels: {severity: ticket}
+        annotations: {summary: "Several blocked actions in five minutes, someone may be testing the AI", runbook: "docs/runbooks.md#probing"}
