@@ -122,3 +122,23 @@ def test_the_cloud_and_the_cluster_trust_the_real_release_file():
     variables = (ROOT / "terraform/main/variables.tf").read_text()
     assert f'"{path[1]}"' in variables and path[2] in (ROOT / "terraform/main/github.tf").read_text()
     assert FLOWS["release.yml"]["env"]["IMAGE"] == f"ghcr.io/{path[1].lower()}"
+
+
+def test_only_two_jobs_can_sign_in_to_aws_and_no_aws_key_is_stored():
+    found = {
+        (name, job)
+        for name, doc in FLOWS.items()
+        for job, v in doc["jobs"].items()
+        if "configure-aws-credentials@" in str(v.get("steps"))
+    }
+    assert found == {("check.yml", "cloud-plan"), ("release.yml", "release")}
+    assert not any("aws-secret-access-key" in p.read_text(encoding="utf-8") for p in FOLDER.glob("*.yml"))
+
+
+def test_a_copied_repo_never_reaches_the_cloud_job():
+    jobs = FLOWS["check.yml"]["jobs"]
+    rule = jobs["cloud-plan"]["if"]
+    gate = jobs["gate"]["steps"][-1]["env"]["CLOUD"]
+    for part in ("vars.AWS_ON == 'true'", "head.repo.full_name == github.repository", "dependabot[bot]"):
+        assert part in rule and part in gate
+    assert "||" not in rule and jobs["cloud-plan"]["permissions"] == {"contents": "read", "id-token": "write"}

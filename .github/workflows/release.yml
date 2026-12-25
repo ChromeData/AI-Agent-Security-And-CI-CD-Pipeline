@@ -101,3 +101,22 @@ jobs:
           subject-digest: ${{ steps.push.outputs.digest }}
           sbom-path: parts.json
           push-to-registry: true
+      # The same image goes to the lab's registry in AWS. GitHub proves which workflow this is, and AWS trades
+      # that for a one-hour sign-in that can only push here. No AWS key is stored anywhere.
+      - if: vars.AWS_ON == 'true'
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/contoso-ai-lab-release
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - if: vars.AWS_ON == 'true'
+        env:
+          HOST: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-1.amazonaws.com
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          copy="$HOST/contoso-ai-lab/agentdesk"
+          aws ecr get-login-password | docker login "$HOST" -u AWS --password-stdin
+          docker tag "$IMAGE:$GITHUB_SHA" "$copy:$GITHUB_SHA"
+          docker push -q "$copy:$GITHUB_SHA"
+          docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$copy:$GITHUB_SHA" | grep -Fxq "$copy@$DIGEST" || { echo "AWS holds a different image than the signed one"; exit 1; }
+          echo "The same image is in AWS" >> "$GITHUB_STEP_SUMMARY"

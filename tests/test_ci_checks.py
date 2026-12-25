@@ -34,6 +34,16 @@ def test_gate_allows_a_skip_only_when_the_change_did_not_need_the_job():
     assert gate.problems(n, False), "no answer about what changed must count as needed"
 
 
+def test_the_cloud_preview_may_only_be_skipped_when_it_could_not_run():
+    n = needs(**{"cloud-plan": "skipped"})
+    assert gate.problems(n, True, cloud=True)
+    assert gate.problems(n, True, cloud=False) == []
+    n["changes"]["outputs"]["terraform"] = "false"
+    assert gate.problems(n, True, cloud=True) == []
+    n["cloud-plan"]["result"] = "failure"
+    assert gate.problems(n, True, cloud=False)
+
+
 def test_gate_notices_a_job_it_does_not_know():
     n = needs()
     assert gate.problems({**n, "new-job": {"result": "success"}}, True)
