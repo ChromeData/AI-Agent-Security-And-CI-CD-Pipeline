@@ -5,7 +5,7 @@ default decision := {"effect": "deny", "rule": "no_rule_allows_this"}
 
 # Each safe group, and the one department it is for.
 safe_groups := {
-	"Clinic-Staff": "Clinic",
+	"Clinic-Staff": "Clinic", "Clinic-Admins": "Clinic",
 	"Clinic-Schedule-Viewers": "Clinic",
 	"Billing-Staff": "Billing",
 }
