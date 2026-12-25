@@ -29,7 +29,7 @@ resource "aws_iam_role" "release" {
       Action    = "sts:AssumeRoleWithWebIdentity"
       Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
       Condition = { StringEquals = merge(local.this_repo, {
-        "${local.gh}:ref"              = "refs/heads/main"
+        
         "${local.gh}:job_workflow_ref" = "${var.repo}/.github/workflows/release.yml@refs/heads/main"
       }) }
     }]
