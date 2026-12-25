@@ -7,11 +7,12 @@ and four lines: "asked", "found", "did", "proof".
 
 build/tickets.json holds every ticket. The "to do" counts come from it.
 When a ticket is completed, change its "done" to true. Never change its "id".
-The All Tickets page lists the completed tickets. With none, the page and every link to it are left out.
+The All Tickets page lists the completed tickets. With none, it says none are posted yet.
 
 To add a video to a completed ticket:
 1. Put the video in docs/videos/.
 2. Find the ticket's "id" in build/tickets.json.
+   Its thumbnail is docs/videos/<same name>.jpg if you add one, or else the topic's picture.
 3. Add it to build/ticket-videos.json: {"the id": {"clip": "file name, no extension", "length": "6:10"}}
 4. Run this file. It stops if the video file is missing, or if the ticket isn't completed or doesn't exist.
 """
@@ -21,6 +22,8 @@ import json
 import re
 import shutil
 from pathlib import Path
+
+import tickets_page
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -34,27 +37,6 @@ BUTTONS = {
     "terraform-aws": "Terraform",
     "argo-cd": "Argo CD",
 }
-
-
-# Only for the All Tickets page. Everything else comes from the template.
-TICKETS_CSS = """main{display:block}header nav{align-self:end}section{border-top:1px solid var(--line);padding:18px 0 10px}section h2{margin:0 0 4px}section>p{margin:0 0 14px;color:var(--soft)}
-.topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 44px;align-items:start}.topic{padding:6px 10px 12px;margin-inline:-10px;border-radius:8px;scroll-margin-top:16px}.topic:target{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.topic h3{margin:0;font-size:16px;font-weight:700;color:var(--ink)}.topic h3 a{display:inline-block;padding:8px 0}.topic ul{list-style:none;margin:0;padding:0}.star{color:light-dark(#11713f,#8ff0bd)}
-.row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:4px;width:100%;padding:4px 0;line-height:1.35}
-button.row{font:inherit;line-height:1.35;color:inherit;background:none;border:0;border-radius:8px;text-align:start;cursor:pointer;min-height:44px;align-items:center}button.row:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.row small{display:flex;align-items:center;gap:8px;padding-inline:10px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}.row small::before{content:"";border:solid transparent;border-width:5px 0 5px 9px;border-left-color:currentColor}[aria-expanded=true] small::before{border:0;width:9px;height:9px;background:currentColor}
-.topic .stage{margin:6px 0 12px}footer{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}@media(max-width:760px){.topics{grid-template-columns:minmax(0,1fr)}}
-"""
-# Pressing a ticket opens its video under it and plays it. Pressing it again, or another one, closes it.
-TICKETS_JS = """<script>
-document.querySelector('main').onclick=e=>{const b=e.target.closest('button[data-clip]');if(!b)return;
-const was=b.getAttribute('aria-expanded')==='true',open=document.querySelector('.topic .stage');
-if(open){open.previousElementSibling.setAttribute('aria-expanded',false);open.remove()}
-if(was)return;
-const s=document.createElement('div'),v=document.createElement('video');s.className='stage';
-Object.assign(v,{src:'videos/'+b.dataset.clip+'.mp4',poster:'thumbs/'+b.dataset.thumb+'.jpg',controls:true,playsInline:true});
-v.setAttribute('aria-label',b.dataset.title);s.append(v);b.after(s);b.setAttribute('aria-expanded',true);v.play().catch(()=>{});b.scrollIntoView({block:'nearest'});s.scrollIntoView({block:'nearest'})};
-</script>"""
 
 
 def read(name: str):
@@ -127,68 +109,11 @@ def rows(d: dict, tickets: dict[str, list[dict]]) -> list[dict]:
     return out
 
 
-def ticket_row(x: dict, video: dict | None, thumb: str) -> str:
-    star = '<span class="star" role="img" aria-label="Main ticket">★</span>' if x["star"] else "<span></span>"
-    title = html.escape(x["title"])
-    if not video:
-        return f'<li><div class="row">{star}<span>{title}</span></div></li>'
-    return (
-        f'<li><button class="row" aria-expanded="false" data-clip="{video["clip"]}" data-thumb="{thumb}"'
-        f' data-title="{title}">{star}<span>{title}</span><small>{video["length"]}</small></button></li>'
-    )
-
-
-def tickets_page(page: str, d: dict, done: dict[str, list[dict]], videos: dict[str, dict]):
-    """The completed tickets under their topics. Starred ones come first."""
-    body = ""
-    for c in d["chapters"]:
-        topics = ""
-        for i, t in enumerate(c["lessons"], 1):
-            mine = sorted(done[f"{c['n']}-{i}"], key=lambda x: not x["star"])
-            if mine:
-                items = "".join(ticket_row(x, videos.get(x["id"]), t["thumb"]) for x in mine)
-                topics += f'<div class="topic" id="{t["link"]}"><h3><a href="watch/{t["link"]}/">{html.escape(t["title"])}</a></h3>'
-                topics += f"<ul>{items}</ul></div>"
-        if topics:
-            body += f"<section><h2>{html.escape(c['title'])}</h2><p>{html.escape(c['line'])}</p>"
-            body += f'<div class="topics">{topics}</div></section>'
-    everything = [x for mine in done.values() for x in mine]
-    text = f"{len(everything)} completed ticket{'s' * (len(everything) > 1)}, sorted by chapter and topic."
-    if any(x["star"] for x in everything):
-        text += " A star marks the main ones."
-    head, rest = page.split("<main>", 1)
-    foot = re.search(r"<footer>.*?</footer>", rest, re.DOTALL)[0]
-    code = re.search(r'<nav>.*?(<a href="https://github.com/.*?</a>)</nav>', head, re.DOTALL)[1]
-    header = f'<header><div><h1>All Tickets</h1><p>{text}</p></div><nav><a href="./">Back To The Lab</a>{code}</nav></header>'
-    head = re.sub(r"<header>.*?</header>", lambda m: header, head, flags=re.DOTALL)
-    head = re.sub(
-        r'(<meta (?:name|property)="(?:og:)?description" content=")[^"]*', lambda m: m[1] + text, head
-    )
-    head = swap(
-        head,
-        [
-            ('<meta charset="utf-8">', '<meta charset="utf-8"><base href="../">'),
-            (
-                f"<title>{NAME}</title>",
-                "<title>All Tickets | Michael Williams, AI Security And CI/CD Lab</title>",
-            ),
-            (f'og:title" content="{NAME}"', 'og:title" content="All Tickets"'),
-            (f'og:url" content="{SITE}"', f'og:url" content="{SITE}tickets/"'),
-            ("</style>", TICKETS_CSS + "</style>"),
-        ],
-    )
-    write(
-        DOCS / "tickets" / "index.html",
-        f"{head}<main>{body}</main>{foot}</div>{TICKETS_JS if videos else ''}</body></html>\n",
-    )
-
-
 def main():
     d, res = read("chapters.json"), read("results.json")
     tickets = by_topic(d, read("tickets.json"))
     videos = ticket_videos(tickets)
     done = {k: [x for x in mine if x["done"]] for k, mine in tickets.items()}
-    any_done = any(done.values())
     check(d)
     found = "".join(f"<div><dt>{html.escape(a)}</dt><dd>{html.escape(b)}</dd></div>" for a, b in res["rows"])
     chapters = [
@@ -206,14 +131,11 @@ def main():
             ("<!--NOTE-->", html.escape(res["note"])),
         ],
     )
-    if not any_done:  # nothing on the All Tickets page yet, so no link to it
-        page, cuts = re.subn(r'<a href="tickets/">.*?</a>', "", page, flags=re.DOTALL)
-        assert cuts == 1, "the All Tickets link moved"
     write(DOCS / "index.html", page)
     write(DOCS / ".nojekyll", "")
-    shutil.rmtree(DOCS / "tickets", ignore_errors=True)
-    if any_done:
-        tickets_page(page, d, done, videos)
+    who = "Michael Williams, AI Security And CI/CD Lab"
+    listed = tickets_page.make(page, d["chapters"], done, videos, SITE, NAME, who, DOCS)
+    write(DOCS / "tickets" / "index.html", listed)
 
     # One address per topic and per chapter, to send with a resume. Same page, opened on that spot.
     shutil.rmtree(DOCS / "watch", ignore_errors=True)
@@ -241,12 +163,12 @@ def main():
         )
         write(DOCS / "watch" / link / "index.html", p)
 
-    readme(d, res, any_done)
+    readme(d, res)
     print(len(d["chapters"]), "chapters,", len(spots) - len(d["chapters"]), "topics")
 
 
-def readme(d: dict, res: dict, any_done: bool):
-    listed = f"Every completed ticket is on the [All Tickets page]({SITE}tickets/).\n\n" if any_done else ""
+def readme(d: dict, res: dict):
+    listed = f"Every completed ticket is on the [All Tickets page]({SITE}tickets/).\n\n"
     seen = "\n\n".join(
         f"**[{c['title']}]({SITE}watch/{c['link']}/)**<br>\n"
         + ", ".join(t["label"] for t in c["lessons"])
