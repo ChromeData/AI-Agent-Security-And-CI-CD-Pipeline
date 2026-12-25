@@ -4,6 +4,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: directory, labels: {app: directory, build: ours}}
 spec:
+  replicas: 1
   strategy: {type: Recreate}
   selector: {matchLabels: {app: directory}}
   template:
@@ -27,6 +28,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: identity, labels: {app: identity, build: ours}}
 spec:
+  replicas: 1
   strategy: {type: Recreate}
   selector: {matchLabels: {app: identity}}
   template:
@@ -50,6 +52,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: gate, labels: {app: gate, build: ours}}
 spec:
+  replicas: 1
   strategy: {type: Recreate}
   selector: {matchLabels: {app: gate}}
   template:
@@ -73,6 +76,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: approvals, labels: {app: approvals, build: ours}}
 spec:
+  replicas: 1
   strategy: {type: Recreate}
   selector: {matchLabels: {app: approvals}}
   template:
@@ -95,6 +99,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: executor, labels: {app: executor, build: ours}}
 spec:
+  replicas: 1
   strategy: {type: Recreate}
   selector: {matchLabels: {app: executor}}
   template:
@@ -121,6 +126,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: desk, labels: {app: desk, build: ours}}
 spec:
+  replicas: 1
   strategy: {type: Recreate}
   selector: {matchLabels: {app: desk}}
   template:
@@ -144,6 +150,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: modelgate, labels: {app: modelgate, build: ours}}
 spec:
+  replicas: 1
   strategy: {type: Recreate}
   selector: {matchLabels: {app: modelgate}}
   template:
@@ -168,6 +175,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: replay, labels: {app: replay, build: ours}}
 spec:
+  replicas: 1
   strategy: {type: Recreate}
   selector: {matchLabels: {app: replay}}
   template:

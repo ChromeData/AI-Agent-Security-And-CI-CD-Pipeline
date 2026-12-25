@@ -3,6 +3,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: opa, labels: {app: opa}}
 spec:
+  replicas: 1
   selector: {matchLabels: {app: opa}}
   template:
     metadata: {labels: {app: opa}}
@@ -24,6 +25,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: prometheus, labels: {app: prometheus}}
 spec:
+  replicas: 1
   strategy: {type: Recreate}
   selector: {matchLabels: {app: prometheus}}
   template:

@@ -59,6 +59,11 @@ def test_every_pod_is_locked_down(env):
     assert len(pods) == 11 and {n: pod_problems(p) for n, p in pods.items() if pod_problems(p)} == {}
 
 
+def test_git_says_how_many_copies_run(env):
+    """Without the number in Git, turning a service off by hand doesn't count as a change, so it stays off."""
+    assert [n for n, d in of(env[1], "Deployment", "Rollout").items() if not d["spec"].get("replicas")] == []
+
+
 def test_a_loose_pod_is_noticed(env):
     good = of(env[1], "Rollout")["agent"]
     for path, value in [
