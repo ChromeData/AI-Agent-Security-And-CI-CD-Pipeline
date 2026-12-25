@@ -1,0 +1,18 @@
+# Made once by the cluster admin, not by Argo CD, so a bad pull request can't remove these labels.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    policy.sigstore.dev/include: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: production
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    policy.sigstore.dev/include: "true"

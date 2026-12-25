@@ -1,0 +1,43 @@
+# Two tools we didn't build. policy/admission lists these exact images.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: opa, labels: {app: opa}}
+spec:
+  selector: {matchLabels: {app: opa}}
+  template:
+    metadata: {labels: {app: opa}}
+    spec:
+      containers:
+        - name: opa
+          image: openpolicyagent/opa:1.23.3-static@sha256:897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2
+          args: [run, --server, "--addr=0.0.0.0:8181", --log-level=error, /policy/desk.rego]
+          readinessProbe: {httpGet: {path: /health, port: 8181}}
+          volumeMounts: [{name: rules, mountPath: /policy, readOnly: true}]
+      volumes: [{name: rules, configMap: {name: desk-rules}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: opa}
+spec: {selector: {app: opa}, ports: [{port: 8181}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus, labels: {app: prometheus}}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata: {labels: {app: prometheus}}
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.7.3@sha256:49214755b6153f90a597adcbff0252cc61069f8ab69ce8411285cd4a560e8038
+          args: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/data, --storage.tsdb.retention.time=2d]
+          readinessProbe: {httpGet: {path: /-/ready, port: 9090}}
+          volumeMounts: [{name: config, mountPath: /etc/prometheus, readOnly: true}, {name: data, mountPath: /data}]
+      volumes: [{name: config, configMap: {name: prometheus}}, {name: data, emptyDir: {sizeLimit: 1Gi}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus}
+spec: {selector: {app: prometheus}, ports: [{port: 9090}]}

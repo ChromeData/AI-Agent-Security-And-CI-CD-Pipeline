@@ -1,0 +1,189 @@
+# One image, eight services, and each gets only the keys it needs. The agent is in agent.yaml.
+# These keep their state in memory, so each runs as one copy and the old one stops before the new one starts.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: directory, labels: {app: directory, build: ours}}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: directory}}
+  template:
+    metadata: {labels: {app: directory}}
+    spec:
+      containers:
+        - name: directory
+          image: agentdesk:dev
+          args: [directory]
+          env:
+            - {name: READ_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: READ_KEY}}}
+            - {name: WRITE_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: WRITE_KEY}}}
+            - {name: LAB_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: LAB_KEY}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: directory}
+spec: {selector: {app: directory}, ports: [{port: 8000}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: identity, labels: {app: identity, build: ours}}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: identity}}
+  template:
+    metadata: {labels: {app: identity}}
+    spec:
+      containers:
+        - name: identity
+          image: agentdesk:dev
+          args: [identity]
+          env:
+            - {name: AGENT_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: AGENT_KEY}}}
+            - {name: LAB_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: LAB_KEY}}}
+            - {name: TOKEN_SECONDS, value: "300"}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: identity}
+spec: {selector: {app: identity}, ports: [{port: 8000}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gate, labels: {app: gate, build: ours}}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: gate}}
+  template:
+    metadata: {labels: {app: gate}}
+    spec:
+      containers:
+        - name: gate
+          image: agentdesk:dev
+          args: [gate]
+          env:
+            - {name: READ_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: READ_KEY}}}
+            - {name: GATE_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: GATE_KEY}}}
+            - {name: OPA_URL, value: "http://opa:8181"}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: gate}
+spec: {selector: {app: gate}, ports: [{port: 8000}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: approvals, labels: {app: approvals, build: ours}}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: approvals}}
+  template:
+    metadata: {labels: {app: approvals}}
+    spec:
+      containers:
+        - name: approvals
+          image: agentdesk:dev
+          args: [approvals]
+          env:
+            - {name: READ_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: READ_KEY}}}
+            - {name: GATE_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: GATE_KEY}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: approvals}
+spec: {selector: {app: approvals}, ports: [{port: 8000}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: executor, labels: {app: executor, build: ours}}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: executor}}
+  template:
+    metadata: {labels: {app: executor}}
+    spec:
+      containers:
+        - name: executor
+          image: agentdesk:dev
+          args: [executor]
+          env:
+            - {name: READ_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: READ_KEY}}}
+            - {name: WRITE_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: WRITE_KEY}}}
+            - {name: GATE_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: GATE_KEY}}}
+          volumeMounts: [{name: used, mountPath: /data}]
+      # Remembers which approvals were used, so a restart can't let one be used twice.
+      volumes: [{name: used, persistentVolumeClaim: {claimName: used}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: executor}
+spec: {selector: {app: executor}, ports: [{port: 8000}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: desk, labels: {app: desk, build: ours}}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: desk}}
+  template:
+    metadata: {labels: {app: desk}}
+    spec:
+      containers:
+        - name: desk
+          image: agentdesk:dev
+          args: [desk]
+          env:
+            - {name: AGENT_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: AGENT_KEY}}}
+            - {name: READ_KEY, valueFrom: {secretKeyRef: {name: desk-keys, key: READ_KEY}}}
+            - {name: AGENT_URL, value: "set by the overlay"}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: desk}
+spec: {selector: {app: desk}, ports: [{port: 8000}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: modelgate, labels: {app: modelgate, build: ours}}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: modelgate}}
+  template:
+    metadata: {labels: {app: modelgate}}
+    spec:
+      containers:
+        - name: modelgate
+          image: agentdesk:dev
+          args: [modelgate]
+          env:
+            - {name: MODEL_UPSTREAM, value: "http://replay:8000"}
+            - {name: MODELS_ALLOWED, value: "replay"}
+            - {name: CALLS_PER_MINUTE, value: "3000"}
+            - {name: TOKENS_PER_HOUR, value: "5000000"}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: modelgate}
+spec: {selector: {app: modelgate}, ports: [{port: 8000}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: replay, labels: {app: replay, build: ours}}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: replay}}
+  template:
+    metadata: {labels: {app: replay}}
+    spec:
+      containers:
+        - name: replay
+          image: agentdesk:dev
+          args: [replay]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: replay}
+spec: {selector: {app: replay}, ports: [{port: 8000}]}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: used}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 64Mi}}}

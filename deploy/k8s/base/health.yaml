@@ -1,0 +1,6 @@
+- op: add
+  path: /spec/template/spec/containers/0/readinessProbe
+  value: {httpGet: {path: /healthz, port: 8000}, periodSeconds: 5}
+- op: add
+  path: /spec/template/spec/containers/0/livenessProbe
+  value: {httpGet: {path: /healthz, port: 8000}, initialDelaySeconds: 20, periodSeconds: 20}

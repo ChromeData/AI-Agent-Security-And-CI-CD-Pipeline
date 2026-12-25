@@ -1,0 +1,7 @@
+# Planted on purpose: "runs-in" is not a real key, so actionlint must refuse this file.
+on: push
+jobs:
+  build:
+    runs-in: ubuntu-24.04
+    steps:
+      - run: echo hi

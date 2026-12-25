@@ -1,0 +1,21 @@
+# The second app joins with this one short file. In its own repo, "uses" names this repo and a full commit.
+name: second-app
+on:
+  pull_request:
+    paths: [apps/second-app/**, .github/workflows/second-app.yml, .github/workflows/app-pipeline.yml]
+  push:
+    branches: [main]
+    paths: [apps/second-app/**, .github/workflows/second-app.yml, .github/workflows/app-pipeline.yml]
+
+permissions: {}
+
+jobs:
+  clinic-hours:
+    # Only the template's release job gets the write rights, and it only runs on main.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/app-pipeline.yml # zizmor: ignore[self-repository] actionlint can't read the newer form yet
+    with: {name: clinic-hours, version: 1.0.0, folder: apps/second-app}

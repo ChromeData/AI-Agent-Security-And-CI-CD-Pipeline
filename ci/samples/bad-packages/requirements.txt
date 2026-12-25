@@ -1,0 +1,2 @@
+# Planted on purpose. The scanner must refuse this old version. Nothing installs it.
+jinja2==2.10

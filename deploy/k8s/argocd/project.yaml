@@ -1,0 +1,23 @@
+# Argo CD copies Git to the cluster and puts hand changes back. The project is its fence.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: contoso-ai-lab, namespace: argocd}
+spec:
+  description: The help desk agent, in two namespaces and nowhere else
+  sourceRepos: [https://github.com/ChromeData/AI-Agent-Security-And-CI-CD-Pipeline.git]
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: staging}
+    - {server: https://kubernetes.default.svc, namespace: production}
+  # Nothing cluster wide, so no namespaces, no admission rules and no admin roles.
+  clusterResourceWhitelist: []
+  # Secrets, roles and service accounts are missing on purpose.
+  namespaceResourceWhitelist:
+    - {group: "", kind: ConfigMap}
+    - {group: "", kind: PersistentVolumeClaim}
+    - {group: "", kind: Service}
+    - {group: apps, kind: Deployment}
+    - {group: argoproj.io, kind: AnalysisTemplate}
+    - {group: argoproj.io, kind: Rollout}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: traefik.io, kind: IngressRoute}
+    - {group: traefik.io, kind: TraefikService}

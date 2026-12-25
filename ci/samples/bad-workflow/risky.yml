@@ -1,0 +1,9 @@
+# Planted on purpose: runs a stranger's text as a command with write access. zizmor must refuse it.
+on: pull_request_target
+permissions: write-all
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "${{ github.event.pull_request.title }}"

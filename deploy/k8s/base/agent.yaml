@@ -1,0 +1,73 @@
+# The AI. A new version gets 20% of tickets, then 50%, and each step has to earn the next one.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata: {name: agent}
+spec:
+  replicas: 5
+  revisionHistoryLimit: 3
+  selector: {matchLabels: {app: agent}}
+  template:
+    metadata: {labels: {app: agent}}
+    spec:
+      containers:
+        - name: agent
+          image: agentdesk:dev
+          args: [agent]
+          # No key of any kind. It gets one short token per ticket from the front desk.
+          env:
+            - {name: MODEL, value: replay}
+            # It won't start if the model behind the gateway isn't the one this release was tested with.
+            - {name: MODEL_DIGEST, value: replay-v1}
+  strategy:
+    canary:
+      stableService: agent-stable
+      canaryService: agent-canary
+      trafficRouting: {traefik: {weightedTraefikServiceName: agent}}
+      steps:
+        - setWeight: 20
+        # Longer than the 3 minutes the checks look back, so they never count the old version's traffic.
+        - pause: {duration: 5m}
+        - analysis: &checks
+            templates: [{templateName: agent-is-healthy}]
+            args: [{name: namespace, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}]
+        - setWeight: 50
+        - pause: {duration: 5m}
+        - analysis: *checks
+---
+# No single address on these two, so Prometheus can see each pod.
+apiVersion: v1
+kind: Service
+metadata: {name: agent-stable}
+spec: {clusterIP: None, selector: {app: agent}, ports: [{port: 8000}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: agent-canary}
+spec: {clusterIP: None, selector: {app: agent}, ports: [{port: 8000}]}
+---
+# Rollouts writes the weights here, so Git leaves them out.
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata: {name: agent}
+spec:
+  weighted:
+    services:
+      - {name: agent-stable, port: 8000}
+      - {name: agent-canary, port: 8000}
+---
+# Only /run goes through the router, and the tool server still refuses a ticket with no valid token.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: {name: agent}
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: set by the overlay
+      services: [{kind: TraefikService, name: agent}]
+---
+# The front desk calls this name, which leads to the router that splits the traffic.
+apiVersion: v1
+kind: Service
+metadata: {name: agent-router}
+spec: {type: ExternalName, externalName: traefik.kube-system.svc.cluster.local}

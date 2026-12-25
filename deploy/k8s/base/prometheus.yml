@@ -1,0 +1,10 @@
+# Finds pods through DNS, so it needs no key to the cluster. "agent-canary" is the new version during a release.
+global: {scrape_interval: 10s}
+scrape_configs:
+  - job_name: agent-canary
+    dns_sd_configs: [{names: [agent-canary], type: A, port: 8000, refresh_interval: 10s}]
+  - job_name: agent-stable
+    dns_sd_configs: [{names: [agent-stable], type: A, port: 8000, refresh_interval: 10s}]
+  - job_name: lab
+    static_configs:
+      - targets: [desk:8000, gate:8000, approvals:8000, executor:8000, identity:8000, directory:8000, modelgate:8000]

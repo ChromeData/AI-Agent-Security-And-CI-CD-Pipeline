@@ -1,0 +1,20 @@
+# Everything both environments share. The overlays only pick the namespace, the image and the address.
+# Keys are never in Git. Make them once per namespace:
+#   kubectl -n staging create secret generic desk-keys --from-env-file=.lab/keys.env
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../policy
+  - services.yaml
+  - agent.yaml
+  - analysis.yaml
+  - tools.yaml
+  - network.yaml
+configMapGenerator:
+  - name: prometheus
+    files: [prometheus.yml]
+patches:
+  - {path: hardening.yaml, target: {kind: Deployment}}
+  - {path: hardening.yaml, target: {kind: Rollout}}
+  - {path: health.yaml, target: {kind: Deployment, labelSelector: build=ours}}
+  - {path: health.yaml, target: {kind: Rollout}}
