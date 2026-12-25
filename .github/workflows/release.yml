@@ -1,0 +1,103 @@
+# Builds the image once and publishes it. Off until the repo variable RELEASES_ON is "true".
+name: release
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/chromedata/ai-agent-security-and-ci-cd-pipeline
+
+jobs:
+  # Nothing ships unless the check run for this exact commit passed.
+  checked:
+    if: vars.RELEASES_ON == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      checks: read # watching a run also reads its notes
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          for _ in $(seq 30); do
+            run=$(gh run list --workflow check.yml --event push --commit "$GITHUB_SHA" --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$run" ] && break
+            sleep 10
+          done
+          [ -n "$run" ] || { echo "no check run found for this commit"; exit 1; }
+          gh run watch "$run" --exit-status --interval 20 > /dev/null
+
+  # Builds and scans with a read-only token, then hands over the finished image file. No cache is restored,
+  # so nothing another job saved can end up in a release.
+  build:
+    needs: checked
+    if: vars.RELEASES_ON == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {version: "0.10.7", enable-cache: false}
+      - run: docker build --no-cache --build-arg RELEASE="$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" .
+      - run: uv run --frozen python -m ci.scan image "$IMAGE:$GITHUB_SHA"
+      - run: uv run --frozen python -m ci.scan parts "$IMAGE:$GITHUB_SHA" parts.json
+      - run: docker save "$IMAGE:$GITHUB_SHA" | gzip > image.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: |
+            image.tar.gz
+            parts.json
+          retention-days: 1
+          if-no-files-found: error
+
+  # The only job that can publish. It runs none of our code, it just pushes that file and signs the record.
+  release:
+    needs: build
+    if: vars.RELEASES_ON == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: image}
+      - id: push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          gunzip -c image.tar.gz | docker load
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push -q "$IMAGE:$GITHUB_SHA"
+          digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$GITHUB_SHA" | grep "^$IMAGE@" | cut -d@ -f2)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "no digest came back"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Released \`$IMAGE@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+      # Build records need a public repo or a paid plan. Without one the cluster refuses the image, which is right.
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          sbom-path: parts.json
+          push-to-registry: true

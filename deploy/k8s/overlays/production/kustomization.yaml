@@ -1,0 +1,21 @@
+# Production. Gets the exact image staging ran, by pull request.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: production
+resources: [../../base]
+images:
+  - name: agentdesk
+    newName: ghcr.io/chromedata/ai-agent-security-and-ci-cd-pipeline
+    # All zeros until the first release, so nothing can start by accident. Then paste the digest release.yml prints.
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+patches:
+  - target: {kind: Deployment, name: desk}
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/env/2
+        value: {name: AGENT_URL, value: "http://agent-router.production.svc.cluster.local"}
+  - target: {kind: IngressRoute, name: agent}
+    patch: |
+      - op: replace
+        path: /spec/routes/0/match
+        value: Host(`agent-router.production.svc.cluster.local`) && Path(`/run`)

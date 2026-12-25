@@ -1,0 +1,81 @@
+# Lets an AI suggest a fix when main breaks. Off until the repo variable TRIAGE_ON is "true".
+# The AI job has no token and no way out to the internet. All it can leave behind is one patch file.
+# The propose job has no AI. It throws out any patch that touches a file off the short list in ci/patch_check.py.
+name: ci-triage
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] main only, and nothing from the broken run is executed
+    workflows: [check]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-triage
+  cancel-in-progress: false
+
+jobs:
+  # Gathers the log. No AI here, and the log is only copied, never run.
+  collect:
+    if: >
+      vars.TRIAGE_ON == 'true' && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          mkdir -p bundle/logs
+          gh run view "$RUN" --log-failed | tail -c 100000 > bundle/logs/log.txt
+          cp -r ci bundle/ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: bundle, path: bundle, retention-days: 1, if-no-files-found: error}
+
+  suggest:
+    needs: collect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: bundle}
+      - run: |
+          mkdir -m 777 out
+          python3 -m ci.triage logs out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: patch, path: out/fix.patch, retention-days: 30, if-no-files-found: error}
+
+  propose:
+    needs: suggest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {name: patch, path: "${{ runner.temp }}/patch"}
+      - run: |
+          set -o pipefail
+          python3 -m ci.patch_check "$RUNNER_TEMP/patch/fix.patch" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The repo setting that lets workflows open pull requests also lets them approve, so main needs a code owner.
+      # Checks on a pull request opened with this token wait for a person's click.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: triage/${{ github.run_id }}
+        run: |
+          git apply --index "$RUNNER_TEMP/patch/fix.patch"
+          git switch -c "$BRANCH"
+          git -c user.name=ci-triage -c user.email=ci-triage@users.noreply.github.com commit -m "Suggested fix for a broken build"
+          gh auth setup-git
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "Suggested fix for a broken build" --body "Written by the build helper AI. Read every line before you approve it."

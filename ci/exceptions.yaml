@@ -1,0 +1,4 @@
+# A known flaw we accept for a while. Every entry needs an owner, a reason and an end date.
+# After the end date the pipeline fails until someone fixes the flaw or renews the entry. 90 days at most.
+# - {id: CVE-2026-0001, owner: ChromeData, reason: "no fix released yet", ends: 2026-01-31}
+[]

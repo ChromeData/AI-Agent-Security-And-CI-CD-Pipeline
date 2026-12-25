@@ -1,0 +1,44 @@
+# Decides if the new agent may take more tickets. Only the passing answer is written down, so an empty answer,
+# a missing number or too few tickets all fail, and one failure sends everyone back to the old version.
+# Tool refusals are not split by version yet, because the tool server can't tell which agent called it.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata: {name: agent-is-healthy}
+spec:
+  args: [{name: namespace}]
+  metrics:
+    - name: enough-tickets
+      interval: 30s
+      count: 4
+      failureLimit: 0
+      consecutiveErrorLimit: 0
+      successCondition: len(result) == 1 && result[0] >= 50
+      provider:
+        prometheus:
+          address: http://prometheus.{{args.namespace}}.svc.cluster.local:9090
+          query: sum(increase(desk_requests_total{job="agent-canary",route="/run"}[3m]))
+    # A ticket fails if the agent answers with anything but done (2xx) or a correct refusal (401, 403).
+    - name: few-failures
+      interval: 30s
+      count: 4
+      failureLimit: 0
+      consecutiveErrorLimit: 0
+      successCondition: len(result) == 1 && result[0] <= 0.02
+      provider:
+        prometheus:
+          address: http://prometheus.{{args.namespace}}.svc.cluster.local:9090
+          query: |
+            (sum(increase(desk_requests_total{job="agent-canary",route="/run",status!~"2..|401|403"}[3m])) or vector(0))
+            / sum(increase(desk_requests_total{job="agent-canary",route="/run"}[3m]))
+    - name: not-slower-than-the-old-one
+      interval: 30s
+      count: 4
+      failureLimit: 0
+      consecutiveErrorLimit: 0
+      successCondition: len(result) == 1 && result[0] <= 1.5
+      provider:
+        prometheus:
+          address: http://prometheus.{{args.namespace}}.svc.cluster.local:9090
+          query: |
+            histogram_quantile(0.95, sum by (le) (rate(desk_request_seconds_bucket{job="agent-canary",route="/run"}[3m])))
+            / histogram_quantile(0.95, sum by (le) (rate(desk_request_seconds_bucket{job="agent-stable",route="/run"}[3m])))

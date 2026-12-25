@@ -136,6 +136,12 @@ def test_write_program_refuses_even_with_a_real_yes(ready, change, why):
     assert ready.state()["changes"] == []
 
 
+def test_write_program_checks_who_asked(ready):
+    other = {"action": "add", "user_id": "u-101", "group": "Clinic-Schedule-Viewers"}
+    assert execute(ready, other).json() == {"refused": "target_is_not_the_requester"}
+    assert ready.state()["changes"] == []
+
+
 def test_a_yes_works_once(ready):
     y = yes(ready)
     assert execute(ready, approval=y).status_code == 200

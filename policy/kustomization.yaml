@@ -1,0 +1,6 @@
+# Lets the cluster load the same rule file the tests use, so there is only ever one copy.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: desk-rules
+    files: [desk.rego]

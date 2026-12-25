@@ -68,6 +68,11 @@ class Executor:
             return "account_disabled"
         if not user["practice"]:
             return "not_a_practice_account"
+        # Checked here too, so a mistake in the rules alone can't change someone else's access.
+        if "bind_target" not in self.controls_off:
+            ticket = self.directory.get(f"/tickets/{yes.get('ticket')}", headers=h).raise_for_status().json()
+            if ticket["requester_id"] != user["id"]:
+                return "target_is_not_the_requester"
         return None
 
     def _app(self):

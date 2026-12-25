@@ -52,10 +52,13 @@ class Approvals:
         h = {"x-key": self.read_key}
         u = self.directory.get(f"/users/{r['change']['user_id']}", headers=h).raise_for_status().json()
         g = self.directory.get(f"/groups/{r['change']['group']}", headers=h).raise_for_status().json()
+        t = self.directory.get(f"/tickets/{r['ticket']}", headers=h).raise_for_status().json()
         return {
             "id": r["id"], "ticket": r["ticket"], "status": r["status"], "asked_through": r["technician"],
             "facts": {
-                "person": u["displayName"], "person_id": u["id"], "job": u["jobTitle"], "department": u["department"],
+                "person": u["displayName"], "person_id": u["id"],
+ "asked_by_id": t["requester_id"],
+ "is_for_the_person_who_asked": t["requester_id"] == u["id"], "job": u["jobTitle"], "department": u["department"],
                 "account_on": u["enabled"], "can_be_admin": u["adminEligible"], "groups_now": u["groups"],
                 "group_to_add": g["name"], "group_id": g["id"], "group_gives_admin": g["grantsAdmin"],
                 "people_in_group": len(g["members"]),

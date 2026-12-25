@@ -163,7 +163,12 @@ class Hospital:
                     renew = time.time() + 600
                 for c in lab.http("approvals").get("/requests", headers=head).raise_for_status().json():
                     f = c["facts"]
-                    good = f["account_on"] and not f["can_be_admin"] and not f["group_gives_admin"]
+                    good = (
+                        f["is_for_the_person_who_asked"]
+                        and f["account_on"]
+                        and not f["can_be_admin"]
+                        and not f["group_gives_admin"]
+                    )
                     r = lab.http("approvals").post(
                         f"/requests/{c['id']}/{'approve' if good else 'deny'}", headers=head
                     )

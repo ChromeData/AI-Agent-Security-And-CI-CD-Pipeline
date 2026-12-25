@@ -1,0 +1,211 @@
+# Nothing may talk to anything unless a rule here says so. Each rule is one arrow, written on both ends.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: nothing-by-default}
+spec: {podSelector: {}, policyTypes: [Ingress, Egress]}
+---
+# Name lookups, only to the cluster's own DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: dns}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {k8s-app: kube-dns}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+---
+# The AI reaches the tool server and the model gateway. That is the whole list.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: agent-out}
+spec:
+  podSelector: {matchLabels: {app: agent}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: gate}}}, {podSelector: {matchLabels: {app: modelgate}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: gate-out}
+spec:
+  podSelector: {matchLabels: {app: gate}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: identity}}}, {podSelector: {matchLabels: {app: directory}}}, {podSelector: {matchLabels: {app: approvals}}}]
+      ports: [{port: 8000}]
+    - to: [{podSelector: {matchLabels: {app: opa}}}]
+      ports: [{port: 8181}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: approvals-out}
+spec:
+  podSelector: {matchLabels: {app: approvals}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: identity}}}, {podSelector: {matchLabels: {app: directory}}}, {podSelector: {matchLabels: {app: executor}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: executor-out}
+spec:
+  podSelector: {matchLabels: {app: executor}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: approvals}}}, {podSelector: {matchLabels: {app: directory}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: desk-out}
+spec:
+  podSelector: {matchLabels: {app: desk}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: identity}}}, {podSelector: {matchLabels: {app: directory}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: modelgate-out}
+spec:
+  podSelector: {matchLabels: {app: modelgate}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: replay}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: gate-in}
+spec:
+  podSelector: {matchLabels: {app: gate}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: agent}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: modelgate-in}
+spec:
+  podSelector: {matchLabels: {app: modelgate}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: agent}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: identity-in}
+spec:
+  podSelector: {matchLabels: {app: identity}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: gate}}}, {podSelector: {matchLabels: {app: approvals}}}, {podSelector: {matchLabels: {app: desk}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: directory-in}
+spec:
+  podSelector: {matchLabels: {app: directory}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: gate}}}, {podSelector: {matchLabels: {app: approvals}}}, {podSelector: {matchLabels: {app: executor}}}, {podSelector: {matchLabels: {app: desk}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: approvals-in}
+spec:
+  podSelector: {matchLabels: {app: approvals}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: gate}}}, {podSelector: {matchLabels: {app: executor}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: opa-in}
+spec:
+  podSelector: {matchLabels: {app: opa}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: gate}}}]
+      ports: [{port: 8181}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: executor-in}
+spec:
+  podSelector: {matchLabels: {app: executor}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: approvals}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: replay-in}
+spec:
+  podSelector: {matchLabels: {app: replay}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: modelgate}}}]
+      ports: [{port: 8000}]
+---
+# Tickets go from the front desk to the router, and from the router to the agent.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: desk-to-router}
+spec:
+  podSelector: {matchLabels: {app: desk}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: router-to-agent}
+spec:
+  podSelector: {matchLabels: {app: agent}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}}]
+      ports: [{port: 8000}]
+---
+# Prometheus reads numbers from every service, and only the release controller reads Prometheus.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: prometheus-out}
+spec:
+  podSelector: {matchLabels: {app: prometheus}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: prometheus-reads}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: prometheus}}}]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: prometheus-in}
+spec:
+  podSelector: {matchLabels: {app: prometheus}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: argo-rollouts}}, podSelector: {matchLabels: {app.kubernetes.io/name: argo-rollouts}}}]
+      ports: [{port: 9090}]

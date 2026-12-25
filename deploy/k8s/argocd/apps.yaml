@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: desk-staging, namespace: argocd}
+spec:
+  project: contoso-ai-lab
+  source:
+    repoURL: https://github.com/ChromeData/AI-Agent-Security-And-CI-CD-Pipeline.git
+    targetRevision: main
+    path: deploy/k8s/overlays/staging
+  destination: {server: https://kubernetes.default.svc, namespace: staging}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [RespectIgnoreDifferences=true]
+  # Rollouts moves these weights during a release. Without this, Argo CD would keep putting them back.
+  ignoreDifferences:
+    - {group: traefik.io, kind: TraefikService, jqPathExpressions: [".spec.weighted.services[].weight"]}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: desk-production, namespace: argocd}
+spec:
+  project: contoso-ai-lab
+  source:
+    repoURL: https://github.com/ChromeData/AI-Agent-Security-And-CI-CD-Pipeline.git
+    targetRevision: main
+    path: deploy/k8s/overlays/production
+  destination: {server: https://kubernetes.default.svc, namespace: production}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [RespectIgnoreDifferences=true]
+  # Rollouts moves these weights during a release. Without this, Argo CD would keep putting them back.
+  ignoreDifferences:
+    - {group: traefik.io, kind: TraefikService, jqPathExpressions: [".spec.weighted.services[].weight"]}

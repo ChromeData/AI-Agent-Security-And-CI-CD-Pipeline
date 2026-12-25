@@ -1,0 +1,16 @@
+# Added to every pod: no root, no extra rights, a read-only disk and no key to the cluster itself.
+- op: add
+  path: /spec/template/spec/automountServiceAccountToken
+  value: false
+- op: add
+  path: /spec/template/spec/enableServiceLinks
+  value: false
+- op: add
+  path: /spec/template/spec/securityContext
+  value: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+- op: add
+  path: /spec/template/spec/containers/0/securityContext
+  value: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+- op: add
+  path: /spec/template/spec/containers/0/resources
+  value: {requests: {cpu: 25m, memory: 128Mi}, limits: {memory: 384Mi}}
