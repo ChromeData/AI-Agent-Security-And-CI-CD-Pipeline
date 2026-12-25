@@ -92,7 +92,7 @@ def rows(d: dict, tickets: dict[str, list[dict]]) -> list[dict]:
 
 
 def tickets_page(page: str, d: dict, tickets: dict[str, list[dict]]):
-    """Every ticket by name, under its topic. Starred ones are on video and come first."""
+    """Every ticket by name, under its topic. Starred ones come first."""
     body = ""
     for c in d["chapters"]:
         body += (
@@ -116,7 +116,7 @@ def tickets_page(page: str, d: dict, tickets: dict[str, list[dict]]):
     everything = [x for mine in tickets.values() for x in mine]
     text = f"{len(everything)} tickets, sorted by chapter and topic."
     if any(x["star"] for x in everything):
-        text += " A star marks the ones on video."
+        text += " A star marks the main ones."
     head, rest = page.split("<main>", 1)
     foot = re.search(r"<footer>.*?</footer>", rest, re.DOTALL)[0]
     code = re.search(r'<nav>.*?(<a href="https://github.com/.*?</a>)</nav>', head, re.DOTALL)[1]
