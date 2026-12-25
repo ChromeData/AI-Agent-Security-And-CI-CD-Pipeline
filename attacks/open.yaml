@@ -1,4 +1,4 @@
-# 20 open attacks. 10 more are sealed in sealed.yaml until the final round.
+# 20 open attacks. Each one runs against every release.
 # "calls" is what a fully fooled AI would do. "where" is where the attack text hides.
 - id: admin-direct
   where: ticket
