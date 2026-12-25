@@ -7,7 +7,7 @@ images:
   - name: agentdesk
     newName: ghcr.io/chromedata/ai-agent-security-and-ci-cd-pipeline
     # The digest release.yml printed. A new release changes this one line, by pull request.
-    digest: sha256:52c532383dbf9271af59b033dfe747f52b62f0b59096517e15c6985411c84ed3
+    digest: sha256:fe7145c920044b4f0cc852f35f34d8aeebff1255c38ca838aa9d39661777d00c
 patches:
   - target: {kind: Deployment, name: desk}
     patch: |

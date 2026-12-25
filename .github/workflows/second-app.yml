@@ -1,4 +1,4 @@
-# The second app joins with this one short file. Its first release is clinic-hours 1.0.0. In its own repo, "uses" names this repo and a full commit.
+# The second app joins with this one short file. A version is never overwritten, so every change here needs a new number. In its own repo, "uses" names this repo and a full commit.
 name: second-app
 on:
   pull_request:
@@ -18,4 +18,4 @@ jobs:
       id-token: write
       attestations: write
     uses: ./.github/workflows/app-pipeline.yml # zizmor: ignore[self-repository] actionlint can't read the newer form yet
-    with: {name: clinic-hours, version: 1.0.0, folder: apps/second-app}
+    with: {name: clinic-hours, version: 1.0.1, folder: apps/second-app}
