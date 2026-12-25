@@ -1,4 +1,4 @@
-"""Makes docs/tickets/index.html: the completed tickets in one table, with video thumbnails and filters.
+"""Makes docs/tickets/index.html: the completed tickets by chapter, with video thumbnails and filters.
 
 build.py calls make(). A ticket's thumbnail is docs/videos/<clip>.jpg if you add one, or else its topic's picture.
 """
@@ -22,12 +22,12 @@ def table_row(x: dict, c: dict, lesson: dict, video: dict | None) -> str:
             f'<img src="{video["picture"]}" alt="" width="72" height="48" loading="lazy"><i></i></button>'
             f"<small>{video['length']}</small>"
         )
-    star = '<span role="img" aria-label="Main ticket">\u2605</span>' if x["star"] else ""
+    star = '<span class="star" role="img" aria-label="Main ticket">\u2605</span>' if x["star"] else ""
     return (
         f'<tr data-chapter="{c["link"]}" data-topic="{lesson["link"]}"{" data-star" * x["star"]}{" data-video" * bool(video)}>'
-        f'<td class="vid">{watch}</td><td class="star">{star}</td><td class="name">{title}</td>'
+        f'<td class="name">{star}<b>{title}</b></td>'
         f'<td class="top"><a href="watch/{lesson["link"]}/">{html.escape(lesson["title"])}</a></td>'
-        f'<td class="chap" title="{html.escape(c["title"])}">{html.escape(c["title"])}</td></tr>'
+        f'<td class="vid">{watch}</td></tr>'
     )
 
 
@@ -37,12 +37,17 @@ def make(
     """page is the finished main page, done maps "1-2" to that topic's completed tickets."""
     rows, used, topics = "", [], []
     for c in chapters:
+        count = sum(len(done[f"{c['n']}-{i}"]) for i, _ in enumerate(c["lessons"], 1))
+        if count:
+            used.append((c["link"], c["title"]))
+            rows += (
+                f'<tr class="group" data-group="{c["link"]}"><th colspan="3" scope="colgroup">'
+                f"{html.escape(c['title'])}<span>{count}</span></th></tr>"
+            )
         for i, lesson in enumerate(c["lessons"], 1):
             mine = sorted(done[f"{c['n']}-{i}"], key=lambda x: not x["star"])
             if mine:
                 topics.append((lesson["link"], lesson["title"], c["link"]))
-                if (c["link"], c["title"]) not in used:
-                    used.append((c["link"], c["title"]))
             for x in mine:
                 video = videos.get(x["id"])
                 if video:
@@ -53,12 +58,12 @@ def make(
                     }
                 rows += table_row(x, c, lesson, video)
     total = sum(map(len, done.values()))
-    text = f"{total} completed ticket{'s' * (total != 1)}. Pick one with a picture to watch it."
+    text = f"{total} completed ticket{'s' * (total != 1)}. Pick one with a video to watch it."
     if not videos:
         text = f"{total} completed ticket{'s' * (total != 1)}."
     if not total:
         text = "Every ticket I close goes here, with its video."
-    heads = '<th class="vid">Video</th><th class="star"><span class="sr">Main ticket</span></th><th>Ticket</th><th class="top">Topic</th><th class="chap">Chapter</th>'
+    heads = '<th class="name">Ticket</th><th class="top">Topic</th><th class="vid">Video</th>'
     filters = ""
     if total:
         picks = "".join(
@@ -75,7 +80,7 @@ def make(
     empty = "No tickets match. Press Clear to see them all." if total else "No tickets are posted here yet."
     body = (
         f'{filters}<table><thead><tr>{heads}</tr></thead><tbody>{rows}<tr class="none"{" hidden" * bool(total)}>'
-        f'<td colspan="5">{empty}</td></tr></tbody></table>'
+        f'<td colspan="3">{empty}</td></tr></tbody></table>'
     )
     head, rest = page.split("<main>", 1)
     foot = re.search(r"<footer>.*?</footer>", rest, re.DOTALL)[0]
@@ -104,7 +109,8 @@ CSS = """main{display:block}header nav{align-self:end}[hidden]{display:none!impo
 #count{margin-inline-start:auto;color:var(--soft);font-variant-numeric:tabular-nums}
 table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.3;border:1px solid var(--line)}
 th,td{text-align:start;padding:5px 10px;border:solid var(--line);border-width:0 0 1px 1px}th{position:sticky;top:0;z-index:1;background:color-mix(in srgb,var(--ink) 7%,var(--bg));font-size:13px;font-weight:700}
-.vid{width:128px}td.vid{white-space:nowrap}.star{width:24px;padding-inline:0;text-align:center;color:light-dark(#11713f,#8ff0bd)}.star,.star+*{border-inline-start-width:0}.name{font-weight:600}.top{width:25%}.chap{width:19%;color:var(--soft)}td.chap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vid{width:146px}td.vid{white-space:nowrap}.top{width:29%}td.name{position:relative;padding-inline-start:32px}th.name{padding-inline-start:32px}.name b{font-weight:600}.star{position:absolute;inset-inline-start:11px;color:light-dark(#11713f,#8ff0bd)}
+.group th{position:static;padding:16px 10px 7px;font-size:16px;background:none}.group span{margin-inline-start:9px;color:var(--soft);font-weight:400;font-size:14px;font-variant-numeric:tabular-nums}
 tr[data-video]{cursor:pointer}tbody tr[data-topic]:hover,tr.on{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .play{position:relative;display:inline-block;vertical-align:middle;padding:0;border:0;border-radius:4px;overflow:hidden;background:#0b0b0b;cursor:pointer;width:72px;height:48px}.play img{display:block;width:100%;height:100%;object-fit:cover}
 .play i{position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;background:#000b}.play i::after{content:"";position:absolute;inset:6px 0 0 8px;width:0;height:0;border:solid transparent;border-width:5px 0 5px 8px;border-left-color:#fff}
@@ -112,16 +118,17 @@ tr[data-video]{cursor:pointer}tbody tr[data-topic]:hover,tr.on{background:color-
 .none td{padding:44px 16px;text-align:center;font-size:16px;color:var(--soft)}.open td{padding:12px}.open .stage{max-width:900px;margin:auto}
 footer{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
 @media(max-width:760px){.filters input[type=search]{max-width:none;flex-basis:100%}.filters select{flex:1 1 45%;max-width:none}.filters>*{height:44px!important}#count{height:auto!important}
-thead{display:none}tr[data-topic]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;padding:8px 10px;border-bottom:1px solid var(--line)}tr[data-topic] td{border:0;padding:0;width:auto}
-tr[data-topic] .vid{grid-area:1/2/4/3;align-self:center;text-align:center}tr[data-topic] .vid small{display:block;margin:2px 0 0}.name{grid-area:1/1}tr[data-star] .name::before{content:"\\2605\\00a0";color:light-dark(#11713f,#8ff0bd)}td.star{display:none}.top{grid-area:2/1}.top a{color:var(--soft)}.chap{display:none}.open td{padding:8px}}
+thead{display:none}tr[data-topic]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}tr[data-topic] td{border:0;padding-block:0;width:auto}
+.group,.group th,.open,.open td,.none,.none td{display:block}tr[data-topic] .vid{grid-area:1/2/3/3;align-self:center;text-align:center;padding:0}tr[data-topic] .vid small{display:block;margin:2px 0 0}.name{grid-area:1/1}tr[data-topic] .top{grid-area:2/1;padding-inline-start:32px}.top a{color:var(--soft)}.open td{padding:8px}}
 """
 JS = """<script>
-const $=i=>document.getElementById(i),rows=[...document.querySelectorAll('tr[data-topic]')],none=document.querySelector('.none');
+const $=i=>document.getElementById(i),rows=[...document.querySelectorAll('tr[data-topic]')],groups=document.querySelectorAll('.group'),none=document.querySelector('.none');
 const close=()=>{document.querySelector('.open')?.remove();document.querySelector('tr.on')?.classList.remove('on');document.querySelector('.play[aria-expanded=true]')?.setAttribute('aria-expanded',false)};
 const show=()=>{const q=$('find').value.trim().toLowerCase(),c=$('chapter').value;let n=0;
 for(const o of $('topic').options)o.hidden=o.disabled=!!(c&&o.value&&o.dataset.chapter!==c);
 if($('topic').selectedOptions[0].disabled)$('topic').value='';const t=$('topic').value;
 for(const r of rows){r.hidden=!((!c||r.dataset.chapter===c)&&(!t||r.dataset.topic===t)&&(!$('star').checked||'star' in r.dataset)&&(!$('video').checked||'video' in r.dataset)&&(!q||r.textContent.toLowerCase().includes(q)));n+=!r.hidden}
+for(const g of groups){const k=rows.filter(r=>!r.hidden&&r.dataset.chapter===g.dataset.group).length;g.hidden=!k;g.querySelector('span').textContent=k}
 if(document.querySelector('tr.on')?.hidden)close();none.hidden=n>0;$('count').textContent=n+' of '+rows.length};
 const f=document.querySelector('.filters');f.oninput=show;f.onsubmit=e=>e.preventDefault();f.onreset=()=>setTimeout(show);
 // The lab page links here as tickets/#topic.
@@ -129,6 +136,6 @@ const spot=()=>{const h=location.hash.slice(1);if([...$('topic').options].some(o
 // Pressing a ticket opens its video under it and plays it. Pressing it again, or another one, closes it.
 document.querySelector('tbody').onclick=e=>{const r=e.target.closest('tr[data-video]');if(!r||e.target.closest('a'))return;const was=r.classList.contains('on');close();if(was)return;
 const b=r.querySelector('.play'),o=document.createElement('tr'),d=document.createElement('td'),s=document.createElement('div'),v=document.createElement('video');
-o.className='open';d.colSpan=5;s.className='stage';Object.assign(v,{src:'videos/'+b.dataset.clip+'.mp4',poster:b.firstChild.src,controls:true,playsInline:true});v.setAttribute('aria-label',r.querySelector('.name').textContent);
+o.className='open';d.colSpan=3;s.className='stage';Object.assign(v,{src:'videos/'+b.dataset.clip+'.mp4',poster:b.firstChild.src,controls:true,playsInline:true});v.setAttribute('aria-label',r.querySelector('.name b').textContent);
 s.append(v);d.append(s);o.append(d);r.after(o);r.classList.add('on');b.setAttribute('aria-expanded',true);v.play().catch(()=>{});s.scrollIntoView({block:'nearest'})};
 </script>"""
