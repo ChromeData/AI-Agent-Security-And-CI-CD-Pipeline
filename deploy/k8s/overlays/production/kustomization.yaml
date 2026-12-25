@@ -6,8 +6,8 @@ resources: [../../base]
 images:
   - name: agentdesk
     newName: ghcr.io/chromedata/ai-agent-security-and-ci-cd-pipeline
-    # All zeros until the first release, so nothing can start by accident. Then paste the digest release.yml prints.
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    # The same image staging already passed. It only changes by pull request.
+    digest: sha256:fe7145c920044b4f0cc852f35f34d8aeebff1255c38ca838aa9d39661777d00c
 patches:
   - target: {kind: Deployment, name: desk}
     patch: |

@@ -78,6 +78,8 @@ uv run python -m sim up
 - **Check the AI is locked in:** `uv run python -m sim.locked_in`
 - **Break something on purpose:** `uv run python -m sim drill F08`
 - **Break something you don't know about:** `uv run python -m sim blind`
+- **Run it on Kubernetes with Argo CD:** `uv run python scripts/cluster.py up` (needs kubectl)
+- **Give a release real traffic to be judged on:** `uv run python scripts/cluster.py traffic`
 
 ## How I Built It
 
